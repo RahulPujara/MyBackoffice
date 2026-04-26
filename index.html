@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayrollPlus — Business Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   DESIGN TOKENS — Industrial Precision theme
+   Dark slate infrastructure with sharp green accents
+   Monospace data, geometric layouts
+   ============================================================ */
+:root {
+  --bg:       #0B0F14;
+  --bg1:      #111820;
+  --bg2:      #181F28;
+  --bg3:      #1E2733;
+  --border:   #252E3A;
+  --border2:  #2E3A48;
+  --text:     #E2EAF4;
+  --text2:    #8A9BB0;
+  --text3:    #4A5A6A;
+  --green:    #00E5A0;
+  --green2:   #00B87D;
+  --green-bg: rgba(0,229,160,0.08);
+  --amber:    #F5A623;
+  --amber-bg: rgba(245,166,35,0.1);
+  --red:      #FF4757;
+  --red-bg:   rgba(255,71,87,0.1);
+  --blue:     #3D9CFF;
+  --blue-bg:  rgba(61,156,255,0.1);
+  --purple:   #A78BFA;
+  --purple-bg:rgba(167,139,250,0.1);
+  --font:     'Space Grotesk', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+  --r:        8px;
+  --r2:       12px;
+  --sidebar:  240px;
+  --sidebar-c:56px;
+  --transition: 0.18s ease;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; font-family:var(--font); background:var(--bg); color:var(--text); overflow:hidden; }
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg1); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+input, select, textarea, button { font-family:var(--font); }
+a { color:inherit; text-decoration:none; }
+
+/* ============================================================ LAYOUT */
+.app { display:grid; grid-template-columns:var(--sidebar) 1fr; height:100vh; transition:grid-template-columns var(--transition); }
+.app.collapsed { grid-template-columns:var(--sidebar-c) 1fr; }
+
+/* ============================================================ SIDEBAR */
+.sidebar {
+  background:var(--bg1);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  position:relative; z-index:10;
+}
+.sb-top {
+  padding:16px 14px 12px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sb-logo {
+  width:28px; height:28px; background:var(--green); border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:700; color:var(--bg); flex-shrink:0;
+}
+.sb-brand { font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; }
+.sb-brand span { color:var(--green); }
+.sb-ver { font-size:10px; font-family:var(--mono); color:var(--text3); background:var(--bg3); padding:2px 5px; border-radius:3px; white-space:nowrap; }
+.sb-toggle {
+  margin-left:auto; width:22px; height:22px; background:none; border:1px solid var(--border2);
+  border-radius:4px; color:var(--text2); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0;
+}
+.sb-toggle:hover { border-color:var(--green); color:var(--green); }
+
+.sb-role {
+  margin:10px 10px 0;
+  background:var(--bg3); border-radius:var(--r); padding:8px 10px;
+  display:flex; align-items:center; gap:8px;
+}
+.role-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.role-dot.admin { background:var(--green); }
+.role-dot.staff { background:var(--blue); }
+.role-info { overflow:hidden; }
+.role-name { font-size:12px; font-weight:600; white-space:nowrap; }
+.role-badge { font-size:10px; font-family:var(--mono); color:var(--text3); }
+
+.nav { flex:1; padding:10px 8px; overflow-y:auto; }
+.nav-section { font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text3); padding:8px 8px 4px; white-space:nowrap; overflow:hidden; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 10px; border-radius:var(--r);
+  font-size:13px; color:var(--text2); cursor:pointer;
+  transition:all var(--transition); margin-bottom:1px;
+  border:none; background:none; width:100%; text-align:left;
+  position:relative; white-space:nowrap;
+}
+.nav-item:hover { background:var(--bg3); color:var(--text); }
+.nav-item.active { background:var(--green-bg); color:var(--green); }
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:3px; height:16px; background:var(--green); border-radius:0 2px 2px 0;
+}
+.nav-icon { font-size:15px; width:20px; text-align:center; flex-shrink:0; }
+.nav-label { overflow:hidden; }
+.nav-badge { margin-left:auto; background:var(--red); color:#fff; font-size:9px; font-weight:700; padding:2px 5px; border-radius:10px; font-family:var(--mono); flex-shrink:0; }
+.nav-badge.amber { background:var(--amber); color:var(--bg); }
+
+.sb-bottom { padding:10px; border-top:1px solid var(--border); }
+.user-card {
+  display:flex; align-items:center; gap:8px; padding:8px; border-radius:var(--r);
+  background:var(--bg3); cursor:pointer;
+}
+.user-card:hover { background:var(--border); }
+.user-av { width:28px; height:28px; border-radius:6px; background:var(--green2); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--bg); flex-shrink:0; }
+.user-name { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; }
+.user-email { font-size:10px; color:var(--text3); white-space:nowrap; overflow:hidden; }
+
+/* ============================================================ MAIN */
+.main { display:flex; flex-direction:column; overflow:hidden; }
+
+/* TOPBAR */
+.topbar {
+  height:54px; background:var(--bg1); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px; padding:0 20px; flex-shrink:0;
+}
+.topbar-title { font-size:16px; font-weight:700; }
+.topbar-sub { font-size:12px; color:var(--text3); font-family:var(--mono); }
+.spacer { flex:1; }
+.cmd-k {
+  display:flex; align-items:center; gap:8px; background:var(--bg2);
+  border:1px solid var(--border2); border-radius:var(--r); padding:6px 12px;
+  cursor:pointer; font-size:12px; color:var(--text3); min-width:200px;
+  transition:border-color var(--transition);
+}
+.cmd-k:hover { border-color:var(--green); }
+.cmd-k kbd { background:var(--bg3); border:1px solid var(--border2); border-radius:3px; padding:1px 5px; font-size:10px; font-family:var(--mono); }
+.topbar-btn {
+  width:32px; height:32px; background:var(--bg2); border:1px solid var(--border2);
+  border-radius:var(--r); color:var(--text2); cursor:pointer; display:flex;
+  align-items:center; justify-content:center; font-size:14px; transition:all var(--transition);
+}
+.topbar-btn:hover { border-color:var(--green); color:var(--green); }
+.topbar-notif { position:relative; }
+.notif-dot { position:absolute; top:4px; right:4px; width:7px; height:7px; background:var(--red); border-radius:50%; border:2px solid var(--bg1); }
+.role-switcher {
+  display:flex; align-items:center; gap:6px; background:var(--bg3);
+  border:1px solid var(--border2); border-radius:var(--r); padding:4px 10px; cursor:pointer; font-size:12px;
+}
+.role-switcher:hover { border-color:var(--green); }
+
+/* CONTENT */
+.content { flex:1; overflow-y:auto; padding:24px; }
+
+/* ============================================================ PANELS */
+.panel { display:none; animation:fadeIn 0.2s ease; }
+.panel.active { display:block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+/* ============================================================ COMMAND PALETTE */
+.cmd-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7);
+  z-index:1000; align-items:flex-start; justify-content:center; padding-top:80px;
+  backdrop-filter:blur(4px);
+}
+.cmd-overlay.open { display:flex; }
+.cmd-palette {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:var(--r2);
+  width:580px; max-width:90vw; overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,0.6);
+}
+.cmd-search {
+  display:flex; align-items:center; gap:10px; padding:14px 16px;
+  border-bottom:1px solid var(--border);
+}
+.cmd-search input {
+  flex:1; background:none; border:none; color:var(--text); font-size:15px; outline:none;
+}
+.cmd-search input::placeholder { color:var(--text3); }
+.cmd-results { max-height:360px; overflow-y:auto; }
+.cmd-group-label { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); padding:10px 16px 4px; }
+.cmd-result {
+  display:flex; align-items:center; gap:12px; padding:10px 16px; cursor:pointer;
+  font-size:13px; transition:background var(--transition);
+}
+.cmd-result:hover, .cmd-result.selected { background:var(--bg3); }
+.cmd-result-icon { width:30px; height:30px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.cmd-result-title { font-weight:500; }
+.cmd-result-sub { font-size:11px; color:var(--text3); margin-top:1px; }
+.cmd-result-badge { margin-left:auto; font-size:10px; font-family:var(--mono); color:var(--text3); background:var(--bg3); padding:2px 6px; border-radius:3px; }
+.cmd-footer { padding:8px 16px; border-top:1px solid var(--border); display:flex; gap:12px; font-size:11px; color:var(--text3); }
+.cmd-footer kbd { background:var(--bg3); border:1px solid var(--border2); border-radius:3px; padding:1px 5px; font-family:var(--mono); }
+
+/* ============================================================ COMPONENTS */
+
+/* KPI CARDS */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.kpi {
+  background:var(--bg2); border:1px solid var(--border); border-radius:var(--r2); padding:20px;
+  position:relative; overflow:hidden; cursor:default;
+  transition:border-color var(--transition), transform var(--transition);
+}
+.kpi:hover { border-color:var(--border2); transform:translateY(-1px); }
+.kpi::after { content:''; position:absolute; top:0; right:0; width:80px; height:80px; border-radius:50%; opacity:0.06; transform:translate(20px,-20px); }
+.kpi.green::after { background:var(--green); }
+.kpi.amber::after { background:var(--amber); }
+.kpi.red::after { background:var(--red); }
+.kpi.blue::after { background:var(--blue); }
+.kpi-label { font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+.kpi-value { font-size:28px; font-weight:700; letter-spacing:-0.5px; font-family:var(--mono); }
+.kpi-value.green { color:var(--green); }
+.kpi-value.amber { color:var(--amber); }
+.kpi-value.red { color:var(--red); }
+.kpi-change { font-size:12px; margin-top:6px; display:flex; align-items:center; gap:4px; }
+.kpi-change.up { color:var(--green); }
+.kpi-change.dn { color:var(--red); }
+.kpi-change.neutral { color:var(--text3); }
+.kpi-icon { position:absolute; top:16px; right:16px; font-size:20px; opacity:0.4; }
+
+/* CHARTS */
+.chart-row { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:24px; }
+.chart-box {
+  background:var(--bg2); border:1px solid var(--border); border-radius:var(--r2); padding:20px;
+}
+.chart-box-full { grid-column:1/-1; }
+.chart-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+.chart-sub { font-size:11px; color:var(--text3); margin-bottom:16px; font-family:var(--mono); }
+.chart-wrap { position:relative; height:180px; }
+.chart-wrap-sm { height:140px; }
+
+/* SECTION HEADER */
+.sec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.sec-title { font-size:15px; font-weight:700; }
+.sec-sub { font-size:12px; color:var(--text3); margin-top:1px; }
+.sec-actions { display:flex; gap:8px; align-items:center; }
+
+/* BUTTONS */
+.btn {
+  display:inline-flex; align-items:center; gap:6px; padding:7px 14px;
+  border-radius:var(--r); font-size:12px; font-weight:600; cursor:pointer;
+  border:none; transition:all var(--transition); font-family:var(--font);
+}
+.btn-primary { background:var(--green); color:var(--bg); }
+.btn-primary:hover { background:var(--green2); }
+.btn-outline { background:transparent; color:var(--text2); border:1px solid var(--border2); }
+.btn-outline:hover { border-color:var(--green); color:var(--green); }
+.btn-ghost { background:transparent; color:var(--text3); border:none; }
+.btn-ghost:hover { color:var(--text); background:var(--bg3); }
+.btn-danger { background:var(--red-bg); color:var(--red); border:1px solid rgba(255,71,87,0.3); }
+.btn-danger:hover { background:var(--red); color:#fff; }
+.btn-sm { padding:5px 10px; font-size:11px; }
+.btn-xs { padding:3px 7px; font-size:10px; }
+.btn-icon { padding:7px; }
+
+/* TABLE */
+.tbl-wrap { overflow-x:auto; border-radius:var(--r2); border:1px solid var(--border); }
+.tbl { width:100%; border-collapse:collapse; font-size:13px; }
+.tbl thead { background:var(--bg3); }
+.tbl th {
+  padding:10px 14px; text-align:left; font-size:10px; font-weight:700;
+  letter-spacing:0.08em; text-transform:uppercase; color:var(--text3);
+  white-space:nowrap; cursor:pointer; user-select:none;
+}
+.tbl th:hover { color:var(--text2); }
+.tbl th .sort-icon { opacity:0.4; font-size:9px; }
+.tbl td { padding:11px 14px; border-top:1px solid var(--border); color:var(--text2); vertical-align:middle; }
+.tbl tr:hover td { background:var(--bg3); color:var(--text); }
+.tbl .mono { font-family:var(--mono); font-size:12px; }
+.tbl-empty { padding:48px 20px; text-align:center; color:var(--text3); }
+.tbl-empty-icon { font-size:36px; margin-bottom:10px; }
+.tbl-empty-title { font-size:14px; font-weight:600; color:var(--text2); margin-bottom:6px; }
+.tbl-empty-sub { font-size:12px; margin-bottom:16px; }
+
+/* BADGES */
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:600; font-family:var(--mono); }
+.badge::before { content:''; width:5px; height:5px; border-radius:50%; }
+.badge-green { background:var(--green-bg); color:var(--green); }
+.badge-green::before { background:var(--green); }
+.badge-amber { background:var(--amber-bg); color:var(--amber); }
+.badge-amber::before { background:var(--amber); }
+.badge-red { background:var(--red-bg); color:var(--red); }
+.badge-red::before { background:var(--red); }
+.badge-blue { background:var(--blue-bg); color:var(--blue); }
+.badge-blue::before { background:var(--blue); }
+.badge-purple { background:var(--purple-bg); color:var(--purple); }
+.badge-purple::before { background:var(--purple); }
+.badge-gray { background:var(--bg3); color:var(--text3); }
+.badge-gray::before { background:var(--text3); }
+
+/* CARDS */
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r2); overflow:hidden; }
+.card-head { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-title { font-size:13px; font-weight:700; }
+.card-body { padding:20px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:16px; }
+
+/* FORM */
+.modal-ov { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.modal-ov.open { display:flex; }
+.modal { background:var(--bg2); border:1px solid var(--border2); border-radius:var(--r2); padding:28px; width:540px; max-width:92vw; max-height:90vh; overflow-y:auto; box-shadow:0 32px 80px rgba(0,0,0,0.5); }
+.modal-lg { width:700px; }
+.modal-title { font-size:17px; font-weight:700; margin-bottom:4px; }
+.modal-sub { font-size:12px; color:var(--text3); margin-bottom:22px; font-family:var(--mono); }
+.fg { margin-bottom:14px; }
+.fl { display:block; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text3); margin-bottom:5px; }
+.fi {
+  width:100%; background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r);
+  padding:9px 12px; font-size:13px; color:var(--text); outline:none;
+  transition:border-color var(--transition); font-family:var(--font);
+}
+.fi:focus { border-color:var(--green); }
+.fi::placeholder { color:var(--text3); }
+.fi-sel { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%234A5A6A' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px; }
+.frow { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.frow3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+.modal-actions { display:flex; gap:8px; margin-top:20px; justify-content:flex-end; }
+
+/* TABS */
+.tabs { display:flex; gap:2px; border-bottom:1px solid var(--border); margin-bottom:20px; }
+.tab-btn { padding:9px 16px; font-size:12px; font-weight:600; border:none; background:none; cursor:pointer; color:var(--text3); border-bottom:2px solid transparent; margin-bottom:-1px; transition:all var(--transition); font-family:var(--font); }
+.tab-btn:hover { color:var(--text2); }
+.tab-btn.active { color:var(--green); border-bottom-color:var(--green); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* PIPELINE */
+.pipeline { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:24px; }
+.pipeline-col { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r2); padding:12px; min-height:200px; }
+.pipeline-col-head { font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; }
+.pipeline-count { font-family:var(--mono); font-size:10px; background:var(--bg3); padding:2px 6px; border-radius:3px; color:var(--text3); }
+.pipeline-card { background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r); padding:10px; margin-bottom:8px; cursor:pointer; transition:border-color var(--transition); }
+.pipeline-card:hover { border-color:var(--green); }
+.pipeline-card-name { font-size:12px; font-weight:600; margin-bottom:3px; }
+.pipeline-card-val { font-size:11px; color:var(--green); font-family:var(--mono); }
+.pipeline-card-date { font-size:10px; color:var(--text3); margin-top:3px; }
+
+/* INVENTORY */
+.stock-bar { height:5px; background:var(--bg3); border-radius:3px; overflow:hidden; margin-top:4px; }
+.stock-fill { height:100%; border-radius:3px; transition:width 0.4s; }
+.stock-fill.good { background:var(--green); }
+.stock-fill.low { background:var(--amber); }
+.stock-fill.out { background:var(--red); }
+
+/* INVOICE */
+.inv-preview-wrap { background:var(--bg); border-radius:var(--r2); padding:36px; font-size:13px; border:1px solid var(--border); }
+.inv-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; }
+.inv-logo-text { font-size:24px; font-weight:700; color:var(--green); font-family:var(--mono); }
+.inv-meta { text-align:right; color:var(--text3); font-size:12px; line-height:1.8; }
+.inv-parties { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+.inv-party-lbl { font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); margin-bottom:5px; }
+.inv-party-name { font-weight:700; font-size:15px; }
+.inv-tbl { width:100%; border-collapse:collapse; margin-bottom:20px; }
+.inv-tbl th { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text3); padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; }
+.inv-tbl td { padding:10px 10px; border-bottom:1px solid var(--border); color:var(--text2); font-size:13px; }
+.inv-totals { display:flex; justify-content:flex-end; }
+.inv-total-col { min-width:240px; }
+.inv-total-row { display:flex; justify-content:space-between; padding:6px 0; font-size:13px; border-bottom:1px solid var(--border); }
+.inv-total-row:last-child { border-bottom:none; font-size:16px; font-weight:700; color:var(--green); padding-top:10px; }
+.inv-status-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700; font-family:var(--mono); }
+
+/* OCR DROP ZONE */
+.ocr-zone {
+  border:2px dashed var(--border2); border-radius:var(--r2); padding:48px 24px;
+  text-align:center; cursor:pointer; transition:all var(--transition);
+  background:var(--bg2);
+}
+.ocr-zone:hover, .ocr-zone.drag { border-color:var(--green); background:var(--green-bg); }
+.ocr-zone-icon { font-size:40px; margin-bottom:12px; }
+.ocr-zone-title { font-size:15px; font-weight:700; margin-bottom:6px; }
+.ocr-zone-sub { font-size:12px; color:var(--text3); }
+.ocr-result { background:var(--bg3); border-radius:var(--r); padding:16px; margin-top:16px; font-family:var(--mono); font-size:12px; line-height:1.7; border-left:3px solid var(--green); }
+
+/* TRIGGER TOGGLE */
+.trigger-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r2); padding:18px 20px; margin-bottom:12px; display:flex; align-items:center; gap:16px; }
+.trigger-icon { width:38px; height:38px; border-radius:var(--r); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.trigger-info { flex:1; }
+.trigger-title { font-size:13px; font-weight:600; margin-bottom:3px; }
+.trigger-desc { font-size:12px; color:var(--text3); }
+.toggle { width:38px; height:20px; background:var(--bg3); border-radius:10px; cursor:pointer; position:relative; transition:background var(--transition); border:none; flex-shrink:0; }
+.toggle.on { background:var(--green); }
+.toggle::after { content:''; position:absolute; width:14px; height:14px; background:#fff; border-radius:50%; top:3px; left:3px; transition:left var(--transition); box-shadow:0 1px 3px rgba(0,0,0,0.3); }
+.toggle.on::after { left:21px; }
+.trigger-fired { font-size:10px; font-family:var(--mono); color:var(--green); background:var(--green-bg); padding:2px 7px; border-radius:3px; margin-left:8px; }
+
+/* RBAC BANNER */
+.rbac-banner { display:none; background:var(--amber-bg); border:1px solid rgba(245,166,35,0.3); border-radius:var(--r); padding:10px 14px; margin-bottom:16px; font-size:12px; color:var(--amber); display:flex; align-items:center; gap:8px; }
+.rbac-banner.show { display:flex; }
+
+/* FINANCIAL STATEMENTS */
+.fs-line { display:flex; justify-content:space-between; padding:8px 14px; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.03); }
+.fs-line.indent { padding-left:28px; color:var(--text3); }
+.fs-line.subtotal { font-weight:600; background:var(--bg3); }
+.fs-line.total { font-weight:700; background:var(--green-bg); color:var(--green); font-size:14px; }
+.fs-section-head { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); padding:10px 14px 4px; background:var(--bg3); }
+
+/* ALERTS */
+.alert { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:var(--r); margin-bottom:10px; font-size:13px; }
+.alert-red { background:var(--red-bg); border:1px solid rgba(255,71,87,0.25); color:var(--red); }
+.alert-amber { background:var(--amber-bg); border:1px solid rgba(245,166,35,0.25); color:var(--amber); }
+.alert-green { background:var(--green-bg); border:1px solid rgba(0,229,160,0.25); color:var(--green); }
+
+/* PROGRESS */
+.progress { background:var(--bg3); border-radius:3px; height:5px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:3px; transition:width 0.5s; }
+
+/* TOAST */
+.toast-wrap { position:fixed; bottom:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:8px; }
+.toast { background:var(--bg2); border:1px solid var(--border2); border-radius:var(--r); padding:12px 16px; font-size:13px; display:flex; align-items:center; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,0.4); min-width:260px; transform:translateX(120%); transition:transform 0.3s; }
+.toast.show { transform:translateX(0); }
+.toast-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* PROFILE DRAWER */
+.drawer-ov { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:150; }
+.drawer-ov.open { display:block; }
+.drawer { position:fixed; right:0; top:0; bottom:0; width:400px; background:var(--bg2); border-left:1px solid var(--border2); overflow-y:auto; transform:translateX(100%); transition:transform 0.25s; z-index:151; }
+.drawer.open { transform:translateX(0); }
+.drawer-head { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.drawer-body { padding:20px; }
+.interaction-item { background:var(--bg3); border-radius:var(--r); padding:12px; margin-bottom:8px; border-left:3px solid var(--border2); }
+.interaction-item.call { border-left-color:var(--blue); }
+.interaction-item.email { border-left-color:var(--green); }
+.interaction-item.note { border-left-color:var(--amber); }
+.interaction-date { font-size:10px; font-family:var(--mono); color:var(--text3); margin-bottom:4px; }
+.interaction-text { font-size:12px; color:var(--text2); }
+
+/* SEARCH HIGHLIGHT */
+.hl { background:rgba(0,229,160,0.2); color:var(--green); border-radius:2px; }
+
+/* MOBILE */
+@media (max-width:768px) {
+  .app { grid-template-columns:0 1fr; }
+  .app.mobile-open { grid-template-columns:var(--sidebar) 1fr; }
+  .kpi-grid { grid-template-columns:1fr 1fr; }
+  .chart-row { grid-template-columns:1fr; }
+  .pipeline { grid-template-columns:1fr 1fr; }
+  .content { padding:16px; }
+  .topbar { padding:0 14px; }
+  .cmd-k { min-width:unset; }
+  .cmd-k span:first-child { display:none; }
+}
+@media (max-width:480px) {
+  .kpi-grid { grid-template-columns:1fr; }
+  .pipeline { grid-template-columns:1fr; }
+  .frow, .frow3 { grid-template-columns:1fr; }
+}
+
+/* PAYROLL CARRY-OVER from v2 */
+.calc-preview-box { background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r); padding:14px; }
+.calc-row { display:flex; justify-content:space-between; padding:5px 0; font-size:12px; font-family:var(--mono); border-bottom:1px solid var(--border); }
+.calc-row:last-child { border:none; font-size:14px; font-weight:600; padding-top:8px; }
+.wa-frame { background:#111a11; border-radius:var(--r2); overflow:hidden; border:1px solid #1a2e1a; max-width:360px; }
+.wa-head-bar { background:#075E54; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+.wa-chat-body { min-height:280px; max-height:350px; overflow-y:auto; padding:12px; background:#0d1a0d; display:flex; flex-direction:column; gap:7px; }
+.wbub { padding:8px 12px; border-radius:10px; font-size:12px; line-height:1.5; max-width:82%; white-space:pre-wrap; }
+.wbub-out { background:#1a3a1a; align-self:flex-end; border-bottom-right-radius:3px; }
+.wbub-in { background:#1e2e1e; align-self:flex-start; border-bottom-left-radius:3px; }
+.wbub-time { font-size:9px; color:var(--text3); text-align:right; margin-top:2px; }
+.wa-inp-bar { background:#0d1a0d; padding:8px 12px; display:flex; gap:8px; }
+.wa-inp { flex:1; background:#1a2e1a; border:1px solid #2a4a2a; border-radius:18px; padding:7px 12px; font-size:12px; color:var(--text); outline:none; font-family:var(--font); }
+.wa-snd { background:#25D366; border:none; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:13px; }
+.qcmds { padding:8px 10px; display:flex; flex-wrap:wrap; gap:5px; background:#0a150a; }
+.qcmd { background:#1a3a1a; color:var(--green); border:1px solid #2a4a2a; border-radius:20px; padding:3px 10px; font-size:10px; cursor:pointer; font-family:var(--font); }
+.qcmd:hover { background:var(--green); color:var(--bg); }
+.typing-bub { background:#1e2e1e; border-radius:10px; padding:10px 14px; align-self:flex-start; display:flex; gap:4px; align-items:center; }
+.tdot { width:6px; height:6px; border-radius:50%; background:var(--text3); animation:tbounce 1s infinite; }
+.tdot:nth-child(2){animation-delay:0.15s;} .tdot:nth-child(3){animation-delay:0.3s;}
+@keyframes tbounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- COMMAND PALETTE -->
+<div class="cmd-overlay" id="cmdOverlay">
+  <div class="cmd-palette">
+    <div class="cmd-search">
+      <span style="font-size:16px;color:var(--text3)">⌘</span>
+      <input type="text" id="cmdInput" placeholder="Search customers, products, invoices..." autocomplete="off">
+      <kbd style="font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 6px;border-radius:3px;font-family:var(--mono);cursor:pointer" onclick="closeCMD()">ESC</kbd>
+    </div>
+    <div class="cmd-results" id="cmdResults"></div>
+    <div class="cmd-footer">
+      <span><kbd>↑↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>ESC</kbd> close</span>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER DRAWER -->
+<div class="drawer-ov" id="drawerOv" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div id="drawer-av" style="width:44px;height:44px;border-radius:10px;background:var(--green2);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--bg);flex-shrink:0"></div>
+    <div style="flex:1">
+      <div id="drawer-name" style="font-size:16px;font-weight:700"></div>
+      <div id="drawer-meta" style="font-size:12px;color:var(--text3);margin-top:2px"></div>
+    </div>
+    <button class="btn btn-ghost btn-icon" onclick="closeDrawer()" style="font-size:18px;">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-ov" id="modalCustomer">
+  <div class="modal">
+    <div class="modal-title" id="mc-title">Add Customer</div>
+    <div class="modal-sub">CRM — Customer profile</div>
+    <div class="frow"><div class="fg"><label class="fl">First name</label><input class="fi" id="mc-fname" placeholder="Patel"></div><div class="fg"><label class="fl">Last name</label><input class="fi" id="mc-lname" placeholder="Rajesh"></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Email</label><input class="fi" id="mc-email" placeholder="rajesh@patelsweets.ca"></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="mc-phone" placeholder="+1 905 555 0100"></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Company</label><input class="fi" id="mc-company" placeholder="Patel Sweet House"></div><div class="fg"><label class="fl">Lead status</label><select class="fi fi-sel" id="mc-status"><option value="lead">Lead</option><option value="qualified">Qualified</option><option value="proposal">Proposal</option><option value="negotiation">Negotiation</option><option value="closed">Closed</option></select></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Deal value ($)</label><input class="fi" id="mc-value" type="number" placeholder="2400"></div><div class="fg"><label class="fl">Source</label><select class="fi fi-sel" id="mc-source"><option>Walk-in</option><option>Referral</option><option>WhatsApp</option><option>Social media</option><option>Online ad</option></select></div></div>
+    <div class="fg"><label class="fl">Notes</label><textarea class="fi" id="mc-notes" rows="2" placeholder="Any relevant context..."></textarea></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalCustomer')">Cancel</button><button class="btn btn-primary" onclick="saveCustomer()" id="mc-save-btn">Add customer</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modalProduct">
+  <div class="modal">
+    <div class="modal-title" id="mp-title">Add Product</div>
+    <div class="modal-sub">Inventory — Stock management</div>
+    <div class="frow"><div class="fg"><label class="fl">Product name</label><input class="fi" id="mp-name" placeholder="Gulab Jamun Mix 1kg"></div><div class="fg"><label class="fl">SKU</label><input class="fi" id="mp-sku" placeholder="GJM-001" style="font-family:var(--mono)"></div></div>
+    <div class="frow3"><div class="fg"><label class="fl">Category</label><select class="fi fi-sel" id="mp-cat"><option>Dry goods</option><option>Produce</option><option>Packaging</option><option>Equipment</option><option>Supplies</option><option>Finished goods</option></select></div><div class="fg"><label class="fl">Unit cost ($)</label><input class="fi" id="mp-cost" type="number" placeholder="12.50"></div><div class="fg"><label class="fl">Sale price ($)</label><input class="fi" id="mp-price" type="number" placeholder="24.99"></div></div>
+    <div class="frow3"><div class="fg"><label class="fl">Stock qty</label><input class="fi" id="mp-stock" type="number" placeholder="50"></div><div class="fg"><label class="fl">Low stock alert</label><input class="fi" id="mp-low" type="number" placeholder="10"></div><div class="fg"><label class="fl">Supplier</label><input class="fi" id="mp-supplier" placeholder="Peel Distributors"></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalProduct')">Cancel</button><button class="btn btn-primary" onclick="saveProduct()">Save product</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modalInvoice">
+  <div class="modal modal-lg">
+    <div class="modal-title">Create Invoice</div>
+    <div class="modal-sub">Financial Suite — Invoice generator</div>
+    <div class="frow"><div class="fg"><label class="fl">Client name</label><input class="fi" id="mi-client" placeholder="Singh Grocery Wholesale"></div><div class="fg"><label class="fl">Client email</label><input class="fi" id="mi-email" placeholder="orders@singh.ca"></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Issue date</label><input class="fi" id="mi-date" type="date"></div><div class="fg"><label class="fl">Due date</label><input class="fi" id="mi-due" type="date"></div></div>
+    <div class="fg"><label class="fl">Line items</label><div id="mi-items"></div><button class="btn btn-ghost btn-sm" onclick="addInvLine()" style="margin-top:6px">+ Add line</button></div>
+    <div class="frow"><div class="fg"><label class="fl">HST number</label><input class="fi" id="mi-hst-num" placeholder="123456789 RT0001" style="font-family:var(--mono)"></div><div class="fg"><label class="fl">Notes</label><input class="fi" id="mi-notes" placeholder="Net 30 payment terms"></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalInvoice')">Cancel</button><button class="btn btn-primary" onclick="saveInvoice()">Create invoice</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modalEmployee">
+  <div class="modal">
+    <div class="modal-title" id="me-title">Add Employee</div>
+    <div class="modal-sub">Payroll — Employee record</div>
+    <div class="frow"><div class="fg"><label class="fl">First name</label><input class="fi" id="ee-fname" placeholder="Aman"></div><div class="fg"><label class="fl">Last name</label><input class="fi" id="ee-lname" placeholder="Mehta"></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Role</label><input class="fi" id="ee-role" placeholder="Cashier"></div><div class="fg"><label class="fl">Pay type</label><select class="fi fi-sel" id="ee-paytype"><option>Salary</option><option>Hourly</option><option>Part-time</option></select></div></div>
+    <div class="frow"><div class="fg"><label class="fl">Standard pay ($)</label><input class="fi" id="ee-pay" type="number" placeholder="800"></div><div class="fg"><label class="fl">Frequency</label><select class="fi fi-sel" id="ee-freq"><option>Weekly</option><option>Bi-weekly</option><option>Semi-monthly</option><option>Monthly</option></select></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalEmployee')">Cancel</button><button class="btn btn-primary" onclick="saveEmployee()">Add employee</button></div>
+  </div>
+</div>
+
+<!-- CSV UPLOAD MODAL -->
+<div class="modal-ov" id="modalCSV">
+  <div class="modal">
+    <div class="modal-title">Bulk CSV Import</div>
+    <div class="modal-sub">Inventory — Expected format: name, sku, category, cost, price, stock, low_stock, supplier</div>
+    <div class="ocr-zone" id="csvZone" onclick="document.getElementById('csvFile').click()">
+      <div class="ocr-zone-icon">📂</div>
+      <div class="ocr-zone-title">Click or drop CSV file</div>
+      <div class="ocr-zone-sub">products.csv — max 500 rows</div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCSV(event)">
+    </div>
+    <div id="csvPreview" style="margin-top:12px"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalCSV')">Cancel</button><button class="btn btn-primary" id="csvImportBtn" style="display:none" onclick="importCSV()">Import products</button></div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div class="app" id="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="sb-logo">P+</div>
+      <div class="sb-brand">Payroll<span>Plus</span></div>
+      <span class="sb-ver">v3.0</span>
+      <button class="sb-toggle" onclick="toggleSidebar()" title="Collapse">◀</button>
+    </div>
+
+    <div class="sb-role" id="sbRole">
+      <div class="role-dot admin" id="roleDot"></div>
+      <div class="role-info">
+        <div class="role-name" id="roleName">Admin Access</div>
+        <div class="role-badge" id="roleBadge">FULL_ACCESS</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <button class="nav-item active" onclick="go('dashboard',this)"><span class="nav-icon">◼</span><span class="nav-label">Dashboard</span></button>
+
+      <div class="nav-section">Business</div>
+      <button class="nav-item" onclick="go('crm',this)"><span class="nav-icon">👥</span><span class="nav-label">CRM & Leads</span><span class="nav-badge amber" id="nb-crm">0</span></button>
+      <button class="nav-item" onclick="go('inventory',this)"><span class="nav-icon">📦</span><span class="nav-label">Inventory</span><span class="nav-badge" id="nb-inv" style="display:none">!</span></button>
+      <button class="nav-item" onclick="go('invoices',this)"><span class="nav-icon">📄</span><span class="nav-label">Invoices</span></button>
+
+      <div class="nav-section">Payroll & Tax</div>
+      <button class="nav-item" onclick="go('payroll',this)"><span class="nav-icon">💵</span><span class="nav-label">Payroll</span></button>
+      <button class="nav-item" onclick="go('expenses',this)"><span class="nav-icon">🧾</span><span class="nav-label">Expenses</span></button>
+      <button class="nav-item" onclick="go('books',this)"><span class="nav-icon">📚</span><span class="nav-label">Books & Reports</span></button>
+      <button class="nav-item" onclick="go('tax',this)"><span class="nav-icon">🇨🇦</span><span class="nav-label">Tax & CRA</span></button>
+
+      <div class="nav-section">AI & Automation</div>
+      <button class="nav-item" onclick="go('whatsapp',this)"><span class="nav-icon">💬</span><span class="nav-label">WhatsApp AI</span></button>
+      <button class="nav-item" onclick="go('ocr',this)"><span class="nav-icon">🔍</span><span class="nav-label">OCR Receipts</span></button>
+      <button class="nav-item" onclick="go('triggers',this)"><span class="nav-icon">⚡</span><span class="nav-label">Automation</span></button>
+
+      <div class="nav-section">System</div>
+      <button class="nav-item" onclick="go('settings',this)"><span class="nav-icon">⚙</span><span class="nav-label">Settings & RBAC</span></button>
+    </nav>
+
+    <div class="sb-bottom">
+      <div class="user-card" onclick="showToast('Profile settings coming soon','ℹ️','blue')">
+        <div class="user-av" id="userAv">PS</div>
+        <div class="role-info">
+          <div class="user-name" id="userName">Patel Sweet House</div>
+          <div class="user-email" id="userEmail">admin@payrollplus.ca</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topTitle">Dashboard</div>
+        <div class="topbar-sub" id="topSub">Business Command Center</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="cmd-k" onclick="openCMD()">
+        <span>⌘ Search everything...</span>
+        <kbd>K</kbd>
+      </div>
+      <button class="topbar-btn topbar-notif" onclick="go('triggers',document.querySelector('[onclick*=triggers]'))">
+        🔔<div class="notif-dot"></div>
+      </button>
+      <div class="role-switcher" onclick="toggleRole()" title="Switch role (demo)">
+        <span id="roleIcon">🔐</span>
+        <span id="roleLabel" style="font-weight:600">Admin</span>
+        <span style="color:var(--text3);font-size:10px">↔</span>
+      </div>
+      <button class="topbar-btn" onclick="toggleMobile()" style="display:none" id="mobileMenuBtn">☰</button>
+    </div>
+
+    <div class="content" id="mainContent">
+
+<!-- ================================================================
+     PANEL: DASHBOARD
+     ================================================================ -->
+<div class="panel active" id="panel-dashboard">
+  <div class="kpi-grid" id="kpiGrid"></div>
+  <div class="chart-row">
+    <div class="chart-box">
+      <div class="chart-title">Revenue vs Expenses — 2025</div>
+      <div class="chart-sub">Monthly comparison · All figures in CAD</div>
+      <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Lead pipeline</div>
+      <div class="chart-sub">By stage count</div>
+      <div class="chart-wrap chart-wrap-sm"><canvas id="pipelineChart"></canvas></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-head"><div class="card-title">⚠ Low stock alerts</div><span id="d-low-count" class="badge badge-red">0</span></div>
+      <div id="d-low-list" class="card-body" style="padding:12px"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Recent activity</div></div>
+      <div id="d-activity" class="card-body" style="padding:12px;font-size:12px;color:var(--text3)"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">CRA upcoming</div></div>
+      <div class="card-body" style="padding:12px">
+        <div style="display:flex;flex-direction:column;gap:8px" id="d-cra-deadlines"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: CRM
+     ================================================================ -->
+<div class="panel" id="panel-crm">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('crm-table',this)">All contacts</button>
+    <button class="tab-btn" onclick="switchTab('crm-pipeline',this)">Pipeline</button>
+  </div>
+  <div class="tab-panel active" id="tab-crm-table">
+    <div class="sec-head">
+      <div><div class="sec-title">Customers & leads</div><div class="sec-sub" id="crm-count-sub">0 contacts</div></div>
+      <div class="sec-actions">
+        <input class="fi" id="crm-search" placeholder="🔍 Search name, company, email..." style="width:260px" oninput="renderCRM()">
+        <select class="fi fi-sel" id="crm-filter" style="width:140px" onchange="renderCRM()"><option value="">All statuses</option><option value="lead">Lead</option><option value="qualified">Qualified</option><option value="proposal">Proposal</option><option value="negotiation">Negotiation</option><option value="closed">Closed</option></select>
+        <button class="btn btn-primary" onclick="openModal('modalCustomer')">+ Add contact</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th onclick="sortTbl('crm','name')">Name ↕</th><th>Company</th><th>Email</th><th>Phone</th><th onclick="sortTbl('crm','status')">Status ↕</th><th onclick="sortTbl('crm','value')">Value ↕</th><th>Source</th><th>Actions</th></tr></thead>
+        <tbody id="crm-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tab-panel" id="tab-crm-pipeline">
+    <div class="sec-head"><div><div class="sec-title">Lead pipeline</div><div class="sec-sub">Drag-friendly kanban view</div></div><div class="sec-actions"><button class="btn btn-primary" onclick="openModal('modalCustomer')">+ Add lead</button></div></div>
+    <div class="pipeline" id="crm-pipeline"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: INVENTORY
+     ================================================================ -->
+<div class="panel" id="panel-inventory">
+  <div id="rbac-inv" class="rbac-banner"><span>🔒</span> Staff view — financial details hidden.</div>
+  <div class="sec-head">
+    <div><div class="sec-title">Inventory management</div><div class="sec-sub" id="inv-count-sub">0 products</div></div>
+    <div class="sec-actions">
+      <input class="fi" id="inv-search" placeholder="🔍 Search SKU, name..." style="width:220px" oninput="renderInventory()">
+      <select class="fi fi-sel" id="inv-filter" style="width:140px" onchange="renderInventory()"><option value="">All categories</option><option>Dry goods</option><option>Produce</option><option>Packaging</option><option>Equipment</option><option>Supplies</option><option>Finished goods</option></select>
+      <button class="btn btn-outline" onclick="openModal('modalCSV')">📂 CSV import</button>
+      <button class="btn btn-primary" onclick="openModal('modalProduct')">+ Add product</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th onclick="sortTbl('inv','name')">Product ↕</th><th>SKU</th><th>Category</th><th>Cost</th><th onclick="sortTbl('inv','price')">Price ↕</th><th onclick="sortTbl('inv','stock')">Stock ↕</th><th>Status</th><th>Supplier</th><th>Actions</th></tr></thead>
+      <tbody id="inv-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: INVOICES
+     ================================================================ -->
+<div class="panel" id="panel-invoices">
+  <div id="rbac-fin" class="rbac-banner"><span>🔒</span> Staff view — invoice amounts hidden. Contact admin for financial details.</div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('inv-list',this)">All invoices</button>
+    <button class="tab-btn" onclick="switchTab('inv-view',this)">Invoice preview</button>
+  </div>
+  <div class="tab-panel active" id="tab-inv-list">
+    <div class="sec-head">
+      <div><div class="sec-title">Invoices</div><div class="sec-sub" id="inv-fin-sub">0 invoices</div></div>
+      <div class="sec-actions">
+        <select class="fi fi-sel" id="inv-status-filter" style="width:150px" onchange="renderInvoiceList()"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="overdue">Overdue</option></select>
+        <button class="btn btn-primary" onclick="openInvoiceModal()">+ New invoice</button>
+      </div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px" id="inv-kpis"></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Invoice #</th><th>Client</th><th>Issue date</th><th>Due date</th><th>Subtotal</th><th>HST</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="inv-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tab-panel" id="tab-inv-view">
+    <div id="inv-preview-area"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: PAYROLL
+     ================================================================ -->
+<div class="panel" id="panel-payroll">
+  <div class="sec-head">
+    <div><div class="sec-title">Payroll</div><div class="sec-sub">CPP · EI · CRA remittance · T4 tracking</div></div>
+    <div class="sec-actions"><button class="btn btn-primary" onclick="openModal('modalEmployee')">+ Add employee</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Run payroll</div></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">Employee</label><select class="fi fi-sel" id="pr-emp"><option value="">Select...</option></select></div>
+        <div class="frow"><div class="fg"><label class="fl">Gross pay ($)</label><input class="fi" id="pr-gross" type="number" placeholder="800" oninput="calcPayroll()"></div><div class="fg"><label class="fl">Period</label><select class="fi fi-sel" id="pr-period" onchange="calcPayroll()"><option>Weekly</option><option selected>Bi-weekly</option><option>Semi-monthly</option><option>Monthly</option></select></div></div>
+        <div class="fg"><label class="fl">Pay date</label><input class="fi" id="pr-date" type="date"></div>
+        <div id="pr-preview" class="calc-preview-box" style="margin-bottom:14px;min-height:60px"></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px" onclick="processPayroll()">Process payroll →</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Employees</div><span id="emp-count-badge" class="badge badge-blue">0</span></div>
+      <div id="emp-cards" style="padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Payroll history</div><span id="pr-hist-count" class="badge badge-gray">0 records</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Employee</th><th>Gross</th><th>CPP</th><th>EI</th><th>Tax</th><th>Net pay</th><th>CRA owing</th><th>Period</th></tr></thead><tbody id="pr-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: EXPENSES
+     ================================================================ -->
+<div class="panel" id="panel-expenses">
+  <div class="sec-head">
+    <div><div class="sec-title">Expenses & receipts</div><div class="sec-sub">HST input tax credits · Category tracking</div></div>
+    <div class="sec-actions">
+      <button class="btn btn-outline" onclick="go('ocr',document.querySelector('[onclick*=ocr]'))">📷 OCR receipt</button>
+      <button class="btn btn-primary" onclick="openExpModal()">+ Add expense</button>
+    </div>
+  </div>
+  <div class="kpi-grid" id="exp-kpis"></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-head"><div class="card-title">Expense breakdown by category</div></div>
+    <div class="card-body" id="exp-cat-chart" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Vendor</th><th>Category</th><th>Amount</th><th>HST (ITC)</th><th>Net</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody id="exp-tbody"></tbody>
+    </table>
+  </div>
+  <!-- Hidden expense modal inline -->
+  <div class="modal-ov" id="modalExpense">
+    <div class="modal">
+      <div class="modal-title">Record Expense</div>
+      <div class="modal-sub">Accounting — HST ITC tracking</div>
+      <div class="frow"><div class="fg"><label class="fl">Amount ($)</label><input class="fi" id="ex-amt" type="number" placeholder="240" oninput="previewExpHST()"></div><div class="fg"><label class="fl">Date</label><input class="fi" id="ex-date" type="date"></div></div>
+      <div class="frow"><div class="fg"><label class="fl">Vendor</label><input class="fi" id="ex-vendor" placeholder="Restaurant Depot"></div><div class="fg"><label class="fl">Category</label><select class="fi fi-sel" id="ex-cat"><option value="COGS">Cost of goods sold</option><option value="Rent">Rent</option><option value="Utilities">Utilities</option><option value="Equipment">Equipment</option><option value="Marketing">Marketing</option><option value="Salaries">Salaries</option><option value="Vehicle">Vehicle/Fuel</option><option value="Misc">Miscellaneous</option></select></div></div>
+      <div class="frow"><div class="fg"><label class="fl">HST included?</label><select class="fi fi-sel" id="ex-hst" onchange="previewExpHST()"><option value="yes">Yes — 13% included</option><option value="no">No HST</option></select></div><div class="fg"><label class="fl">Notes</label><input class="fi" id="ex-notes" placeholder="Description..."></div></div>
+      <div class="calc-preview-box" id="ex-preview" style="margin-bottom:14px"></div>
+      <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('modalExpense')">Cancel</button><button class="btn btn-primary" onclick="saveExpense()">Save expense</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: BOOKS
+     ================================================================ -->
+<div class="panel" id="panel-books">
+  <div id="rbac-books" class="rbac-banner"><span>🔒</span> Staff view — financial statements are read-only.</div>
+  <div class="sec-head"><div><div class="sec-title">Accounting books</div><div class="sec-sub">Auto-generated from payroll · expenses · invoices</div></div><div class="sec-actions"><button class="btn btn-outline" onclick="showToast('Books exported to PDF','📚','green')">Export PDF</button></div></div>
+  <div class="tabs"><button class="tab-btn active" onclick="switchTab('b-income',this)">Income statement</button><button class="tab-btn" onclick="switchTab('b-balance',this)">Balance sheet</button><button class="tab-btn" onclick="switchTab('b-cashflow',this)">Cash flow</button><button class="tab-btn" onclick="switchTab('b-trial',this)">Trial balance</button></div>
+  <div class="tab-panel active" id="tab-b-income"><div class="card" id="income-stmt"></div></div>
+  <div class="tab-panel" id="tab-b-balance"><div class="grid2"><div class="card" id="balance-assets"></div><div class="card" id="balance-liab"></div></div></div>
+  <div class="tab-panel" id="tab-b-cashflow"><div class="card" id="cashflow-stmt"></div></div>
+  <div class="tab-panel" id="tab-b-trial"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody id="trial-tbody"></tbody></table></div></div>
+</div>
+
+<!-- ================================================================
+     PANEL: TAX
+     ================================================================ -->
+<div class="panel" id="panel-tax">
+  <div class="sec-head"><div><div class="sec-title">Tax & CRA filings</div><div class="sec-sub">HST returns · T4 slips · Corporate tax estimates</div></div><div class="sec-actions"><button class="btn btn-outline" onclick="showToast('Tax package exported','🇨🇦','green')">Export package</button></div></div>
+  <div class="tabs"><button class="tab-btn active" onclick="switchTab('tax-hst',this)">HST return</button><button class="tab-btn" onclick="switchTab('tax-t4',this)">T4 slips</button><button class="tab-btn" onclick="switchTab('tax-corp',this)">Corporate tax</button><button class="tab-btn" onclick="switchTab('tax-dates',this)">Deadlines</button></div>
+  <div class="tab-panel active" id="tab-tax-hst"><div id="hst-content"></div></div>
+  <div class="tab-panel" id="tab-tax-t4"><div id="t4-content"></div></div>
+  <div class="tab-panel" id="tab-tax-corp"><div id="corp-content"></div></div>
+  <div class="tab-panel" id="tab-tax-dates"><div id="deadline-content"></div></div>
+</div>
+
+<!-- ================================================================
+     PANEL: WHATSAPP AI
+     ================================================================ -->
+<div class="panel" id="panel-whatsapp">
+  <div class="sec-head"><div><div class="sec-title">WhatsApp AI</div><div class="sec-sub">Full back-office via text — powered by Claude</div></div></div>
+  <div class="grid2">
+    <div>
+      <div class="wa-frame">
+        <div class="wa-head-bar"><div style="width:32px;height:32px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:14px">💰</div><div style="margin-left:8px"><div style="font-size:13px;font-weight:600;color:#fff">PayrollPlus AI</div><div style="font-size:10px;color:rgba(255,255,255,0.6)">v3 · Full ERP</div></div></div>
+        <div class="wa-chat-body" id="wa-chat">
+          <div class="wbub wbub-in">Welcome to PayrollPlus v3 👋<br><br>I manage your full business:<br>• <em>Pay Aman $800</em><br>• <em>Expense $240 cooking oil</em><br>• <em>Invoice Singh $3400</em><br>• <em>Show profit</em> · <em>HST balance</em><br>• <em>Low stock?</em> · <em>CRA balance</em><div class="wbub-time">Now</div></div>
+        </div>
+        <div class="qcmds">
+          <button class="qcmd" onclick="sendQ('Pay Aman $800')">Pay Aman $800</button>
+          <button class="qcmd" onclick="sendQ('Expense $240 cooking oil COGS')">Log expense</button>
+          <button class="qcmd" onclick="sendQ('Invoice Singh Grocery $3400')">Create invoice</button>
+          <button class="qcmd" onclick="sendQ('Show profit this month')">Profit</button>
+          <button class="qcmd" onclick="sendQ('HST balance')">HST</button>
+          <button class="qcmd" onclick="sendQ('Low stock?')">Low stock</button>
+        </div>
+        <div class="wa-inp-bar">
+          <input class="wa-inp" id="wa-inp" placeholder="Type any command..." onkeydown="if(event.key==='Enter')sendWA()">
+          <button class="wa-snd" onclick="sendWA()">➤</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Command reference</div></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Command</th><th>Action</th></tr></thead><tbody>
+        <tr><td><span class="mono">Pay [name] $[amt]</span></td><td>Run payroll</td></tr>
+        <tr><td><span class="mono">Expense $[amt] [desc]</span></td><td>Log expense + HST</td></tr>
+        <tr><td><span class="mono">Invoice [client] $[amt]</span></td><td>Create invoice</td></tr>
+        <tr><td><span class="mono">Show profit</span></td><td>P&L summary</td></tr>
+        <tr><td><span class="mono">HST balance</span></td><td>Net HST owing</td></tr>
+        <tr><td><span class="mono">CRA balance</span></td><td>Payroll remittance</td></tr>
+        <tr><td><span class="mono">Low stock?</span></td><td>Inventory alerts</td></tr>
+        <tr><td><span class="mono">When is [tax] due?</span></td><td>CRA deadlines</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: OCR
+     ================================================================ -->
+<div class="panel" id="panel-ocr">
+  <div class="sec-head"><div><div class="sec-title">OCR receipt scanner</div><div class="sec-sub">AI-powered · Tesseract.js ready · Extracts vendor · amount · HST · date</div></div></div>
+  <div class="grid2">
+    <div>
+      <div class="ocr-zone" id="ocrZone" onclick="document.getElementById('ocrFile').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleOCRDrop(event)">
+        <div class="ocr-zone-icon">📸</div>
+        <div class="ocr-zone-title">Drop receipt image here</div>
+        <div class="ocr-zone-sub">JPG, PNG, PDF — AI extracts all fields automatically</div>
+        <input type="file" id="ocrFile" accept="image/*,.pdf" style="display:none" onchange="simulateOCR(event)">
+      </div>
+      <div id="ocrResult" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Recent OCR scans</div></div>
+      <div id="ocr-history" style="padding:12px">
+        <div style="font-size:12px;color:var(--text3);text-align:center;padding:24px">No scans yet. Upload a receipt to get started.</div>
+      </div>
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--text3);line-height:1.7">
+          <strong style="color:var(--text2)">Production integration:</strong><br>
+          Replace <code style="font-family:var(--mono);color:var(--green)">simulateOCR()</code> with:<br>
+          • <strong>Tesseract.js</strong> — free, client-side<br>
+          • <strong>AWS Textract</strong> — $0.015/page<br>
+          • <strong>Google Vision API</strong> — $1.50/1000<br>
+          • <strong>Mindee API</strong> — receipt specialist
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     PANEL: TRIGGERS / AUTOMATION
+     ================================================================ -->
+<div class="panel" id="panel-triggers">
+  <div class="sec-head"><div><div class="sec-title">Automation triggers</div><div class="sec-sub">Define business rules — auto-flag, auto-alert, auto-action</div></div><div class="sec-actions"><button class="btn btn-outline" onclick="showToast('Trigger log exported','⚡','green')">View logs</button></div></div>
+  <div id="trigger-list"></div>
+</div>
+
+<!-- ================================================================
+     PANEL: SETTINGS / RBAC
+     ================================================================ -->
+<div class="panel" id="panel-settings">
+  <div class="tabs"><button class="tab-btn active" onclick="switchTab('set-biz',this)">Business</button><button class="tab-btn" onclick="switchTab('set-rbac',this)">RBAC & Users</button><button class="tab-btn" onclick="switchTab('set-api',this)">Integrations</button><button class="tab-btn" onclick="switchTab('set-data',this)">Data</button></div>
+
+  <div class="tab-panel active" id="tab-set-biz">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Business profile</div></div>
+      <div class="card-body">
+        <div class="frow"><div class="fg"><label class="fl">Business name</label><input class="fi" id="s-biz" value="Patel Sweet House"></div><div class="fg"><label class="fl">CRA Business Number</label><input class="fi" id="s-bn" placeholder="123456789 RP0001" style="font-family:var(--mono)"></div></div>
+        <div class="frow"><div class="fg"><label class="fl">HST registration</label><input class="fi" id="s-hst" placeholder="123456789 RT0001" style="font-family:var(--mono)"></div><div class="fg"><label class="fl">Province</label><select class="fi fi-sel"><option selected>Ontario</option><option>BC</option><option>Alberta</option><option>Quebec</option></select></div></div>
+        <div class="frow"><div class="fg"><label class="fl">Fiscal year end</label><select class="fi fi-sel"><option>December 31</option><option>March 31</option><option>June 30</option></select></div><div class="fg"><label class="fl">HST filing</label><select class="fi fi-sel"><option>Quarterly</option><option>Annually</option><option>Monthly</option></select></div></div>
+        <button class="btn btn-primary" onclick="showToast('Business settings saved','✅','green')">Save settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-set-rbac">
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-head"><div class="card-title">🔐 Role: Admin</div><span class="badge badge-green">FULL ACCESS</span></div>
+        <div class="card-body" style="font-size:13px;color:var(--text2);line-height:1.8">
+          ✅ View all modules<br>✅ Financial data (invoices, books, tax)<br>✅ Add/edit/delete all records<br>✅ Manage users and roles<br>✅ Export data and reports<br>✅ Configure automation triggers
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">👤 Role: Staff</div><span class="badge badge-blue">LIMITED ACCESS</span></div>
+        <div class="card-body" style="font-size:13px;color:var(--text2);line-height:1.8">
+          ✅ View dashboard (KPIs hidden)<br>✅ CRM — view & add contacts<br>✅ Inventory — view only (no prices)<br>❌ Invoice amounts hidden<br>❌ Books & financial statements<br>❌ Tax module blocked<br>❌ Cannot delete records
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-amber" style="margin-bottom:16px"><span>⚠</span> Use the <strong>Admin ↔ Staff</strong> toggle in the top-right to demo RBAC in action. In production, connect to Supabase Auth + row-level security (RLS) policies.</div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Supabase RLS migration</div></div>
+      <div class="card-body"><pre style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;white-space:pre-wrap;background:var(--bg3);padding:14px;border-radius:var(--r);overflow-x:auto">-- Enable RLS on all tables
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payrolls ENABLE ROW LEVEL SECURITY;
+
+-- Admin: full access
+CREATE POLICY "Admin full access" ON invoices
+  FOR ALL USING (auth.jwt() ->> 'role' = 'admin');
+
+-- Staff: view-only, amounts redacted via view
+CREATE POLICY "Staff view" ON invoices
+  FOR SELECT USING (auth.jwt() ->> 'role' = 'staff');
+
+-- Staff cannot see invoice totals — use a view
+CREATE VIEW staff_invoices AS
+  SELECT id, invoice_num, client_name, issue_date, due_date, status
+  FROM invoices; -- amounts excluded</pre></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-set-api">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head"><div class="card-title">🤖 Claude AI (Anthropic)</div></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">API key</label><input class="fi" id="s-api" type="password" placeholder="sk-ant-..."></div>
+        <div style="display:flex;gap:10px;align-items:center"><button class="btn btn-primary" onclick="saveAPIKey()">Save key</button><a href="https://console.anthropic.com" target="_blank" style="font-size:12px;color:var(--green)">console.anthropic.com →</a></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head"><div class="card-title">🗄 Supabase</div></div>
+      <div class="card-body">
+        <div class="frow"><div class="fg"><label class="fl">Project URL</label><input class="fi" id="s-sb-url" placeholder="https://xxx.supabase.co" style="font-family:var(--mono)"></div><div class="fg"><label class="fl">Anon key</label><input class="fi" id="s-sb-key" type="password" placeholder="eyJ..." style="font-family:var(--mono)"></div></div>
+        <button class="btn btn-primary" onclick="showToast('Supabase config saved','🗄','green')">Save config</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">📱 Twilio WhatsApp</div></div>
+      <div class="card-body">
+        <div class="frow"><div class="fg"><label class="fl">Account SID</label><input class="fi" id="s-tw-sid" placeholder="ACxxxx" style="font-family:var(--mono)"></div><div class="fg"><label class="fl">Auth token</label><input class="fi" id="s-tw-tok" type="password" placeholder="..." style="font-family:var(--mono)"></div></div>
+        <div class="fg"><label class="fl">WhatsApp number</label><input class="fi" id="s-tw-num" placeholder="+1 647 xxx xxxx"></div>
+        <button class="btn btn-primary" onclick="showToast('Twilio config saved','📱','green')">Save config</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-set-data">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head"><div class="card-title">Data management</div></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-outline" onclick="exportAllData()">📤 Export all data (JSON)</button>
+          <button class="btn btn-outline" onclick="showToast('Backup created','💾','green')">💾 Create backup</button>
+          <button class="btn btn-danger" onclick="if(confirm('Reset all data?'))resetData()">🗑 Reset all data</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Database schema (SQL)</div></div>
+      <div class="card-body"><pre style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;white-space:pre-wrap;background:var(--bg3);padding:14px;border-radius:var(--r);overflow-x:auto">-- Supabase PostgreSQL schema
+CREATE TABLE employees (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  fname TEXT, lname TEXT, role TEXT, pay_type TEXT,
+  standard_pay DECIMAL, frequency TEXT, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE payrolls (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  employee_id UUID REFERENCES employees(id),
+  gross DECIMAL, cpp DECIMAL, ei DECIMAL, tax DECIMAL,
+  net DECIMAL, cpp_employer DECIMAL, ei_employer DECIMAL,
+  cra_remittance DECIMAL, period TEXT, pay_date DATE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE customers (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  fname TEXT, lname TEXT, email TEXT, phone TEXT,
+  company TEXT, status TEXT, deal_value DECIMAL,
+  source TEXT, notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE products (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT, sku TEXT UNIQUE, category TEXT,
+  unit_cost DECIMAL, sale_price DECIMAL, stock_qty INT,
+  low_stock_threshold INT, supplier TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE invoices (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  invoice_num TEXT UNIQUE, client_name TEXT, client_email TEXT,
+  subtotal DECIMAL, hst DECIMAL, total DECIMAL,
+  status TEXT DEFAULT 'pending', issue_date DATE, due_date DATE,
+  notes TEXT, items JSONB, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE expenses (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  vendor TEXT, category TEXT, amount DECIMAL, hst_amount DECIMAL,
+  net_amount DECIMAL, hst_included BOOLEAN, description TEXT,
+  expense_date DATE, created_at TIMESTAMPTZ DEFAULT NOW()
+);</pre></div>
+    </div>
+  </div>
+</div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ================================================================
+// STATE ENGINE
+// ================================================================
+const KEY = 'pp3_';
+let S = {
+  employees: JSON.parse(localStorage.getItem(KEY+'emp') || '[]'),
+  payrolls:  JSON.parse(localStorage.getItem(KEY+'pr')  || '[]'),
+  expenses:  JSON.parse(localStorage.getItem(KEY+'exp') || '[]'),
+  invoices:  JSON.parse(localStorage.getItem(KEY+'inv') || '[]'),
+  customers: JSON.parse(localStorage.getItem(KEY+'crm') || '[]'),
+  products:  JSON.parse(localStorage.getItem(KEY+'prd') || '[]'),
+  triggers:  JSON.parse(localStorage.getItem(KEY+'trg') || '[]'),
+  apiKey:    localStorage.getItem(KEY+'key') || '',
+  role:      localStorage.getItem(KEY+'role') || 'admin',
+  ocrHistory:[],
+  invItems:  [{desc:'',qty:1,rate:0}],
+};
+
+function save(){
+  ['employees','payrolls','expenses','invoices','customers','products','triggers'].forEach(k=>{
+    localStorage.setItem(KEY+k, JSON.stringify(S[k]));
+  });
+}
+
+// ---------------------------------------------------------------- SEED DATA
+if(!S.employees.length){
+  S.employees=[
+    {id:1,fname:'Aman',lname:'Mehta',role:'Cashier',paytype:'Salary',pay:800,freq:'Bi-weekly'},
+    {id:2,fname:'Priya',lname:'Singh',role:'Cook',paytype:'Hourly',pay:480,freq:'Weekly'},
+    {id:3,fname:'Raj',lname:'Kumar',role:'Driver',paytype:'Salary',pay:650,freq:'Monthly'}
+  ];
+  S.payrolls=[
+    {id:1,date:'2025-04-01',employee:'Aman Mehta',gross:800,cpp:39.92,ei:13.28,tax:120,net:626.80,cpp_er:39.92,ei_er:18.59,cra:231.71,period:'Bi-weekly'},
+    {id:2,date:'2025-04-01',employee:'Priya Singh',gross:480,cpp:23.95,ei:7.97,tax:48,net:400.08,cpp_er:23.95,ei_er:11.16,cra:114.08,period:'Weekly'},
+  ];
+  S.expenses=[
+    {id:1,date:'2025-04-02',vendor:'Peel Oil Distributors',cat:'COGS',amount:240,hst:27.61,net:212.39,desc:'Cooking oil',hstInc:true},
+    {id:2,date:'2025-04-05',vendor:'Brampton Commercial Realty',cat:'Rent',amount:2800,hst:0,net:2800,desc:'April rent',hstInc:false},
+    {id:3,date:'2025-04-08',vendor:'Enbridge Gas',cat:'Utilities',amount:180,hst:20.71,net:159.29,desc:'Gas bill',hstInc:true},
+    {id:4,date:'2025-04-10',vendor:'Restaurant Depot',cat:'COGS',amount:650,hst:74.78,net:575.22,desc:'Supplies',hstInc:true},
+  ];
+  S.invoices=[
+    {id:1,num:'INV-001',date:'2025-04-03',due:'2025-05-03',client:'Singh Grocery Wholesale',email:'orders@singh.ca',subtotal:3400,hst:442,total:3842,status:'paid',notes:'Net 30',items:[{desc:'Sweet supply — April',qty:1,rate:3400}]},
+    {id:2,num:'INV-002',date:'2025-04-15',due:'2025-05-15',client:'Dixie Catering Co.',email:'info@dixie.ca',subtotal:1200,hst:156,total:1356,status:'pending',notes:'Net 30',items:[{desc:'Catering — April event',qty:2,rate:600}]},
+    {id:3,num:'INV-003',date:'2025-03-01',due:'2025-04-01',client:'Brampton Community Centre',email:'events@bcc.ca',subtotal:800,hst:104,total:904,status:'overdue',notes:'Due immediately',items:[{desc:'Event sweets',qty:1,rate:800}]},
+  ];
+  S.customers=[
+    {id:1,fname:'Rajesh',lname:'Patel',company:'Patel Catering',email:'r.patel@patcat.ca',phone:'905-555-0101',status:'closed',value:4200,source:'Referral',notes:'Key account. Annual contract.',interactions:[{type:'call',date:'2025-04-10',text:'Renewed annual contract for $4,200. Very satisfied with service.'}]},
+    {id:2,fname:'Harpreet',lname:'Gill',company:'Gill Sweet Palace',email:'hgill@gspalace.ca',phone:'905-555-0202',status:'negotiation',value:2400,source:'Walk-in',notes:'Discussing monthly supply contract.',interactions:[{type:'email',date:'2025-04-12',text:'Sent proposal for $2,400/month wholesale agreement.'},{type:'note',date:'2025-04-08',text:'Visited shop. Very interested. Needs 2 weeks to decide.'}]},
+    {id:3,fname:'Amita',lname:'Shah',company:'Shah Enterprises',email:'amita@shahent.ca',phone:'905-555-0303',status:'proposal',value:1800,source:'WhatsApp',notes:'Inquired via WhatsApp about wholesale pricing.',interactions:[{type:'note',date:'2025-04-14',text:'Sent initial pricing sheet. Follow up May 1.'}]},
+    {id:4,fname:'Gurpreet',lname:'Sandhu',company:'Sandhu Grocers',email:'g.sandhu@sandhu.ca',phone:'905-555-0404',status:'qualified',value:900,source:'Social media',notes:'Found us on Instagram.',interactions:[]},
+    {id:5,fname:'Neha',lname:'Kapoor',company:'K & K Events',email:'neha@kkevents.ca',phone:'905-555-0505',status:'lead',value:500,source:'Online ad',notes:'Filled out contact form.',interactions:[]},
+  ];
+  S.products=[
+    {id:1,name:'Gulab Jamun Mix 1kg',sku:'GJM-001',cat:'Dry goods',cost:12.50,price:24.99,stock:48,low:10,supplier:'Peel Distributors'},
+    {id:2,name:'Cardamom Ground 250g',sku:'CDM-002',cat:'Dry goods',cost:8.00,price:16.99,stock:7,low:10,supplier:'Spice World'},
+    {id:3,name:'Ghee Pure 500ml',sku:'GHE-003',cat:'Dry goods',cost:14.00,price:28.99,stock:23,low:8,supplier:'Peel Distributors'},
+    {id:4,name:'Packaging Box Medium',sku:'PKG-004',cat:'Packaging',cost:0.45,price:0.95,stock:2,low:50,supplier:'BoxCo Canada'},
+    {id:5,name:'Saffron Premium 1g',sku:'SAF-005',cat:'Dry goods',cost:18.00,price:36.99,stock:15,low:5,supplier:'Spice World'},
+    {id:6,name:'Rose Water 250ml',sku:'RWA-006',cat:'Dry goods',cost:4.50,price:9.99,stock:31,low:10,supplier:'Peel Distributors'},
+  ];
+  S.triggers=[
+    {id:1,title:'Invoice overdue → Dashboard flag',desc:'When an invoice status becomes Overdue, show a red flag in the dashboard KPIs.',icon:'📄',color:'var(--red-bg)',on:true,firedCount:1},
+    {id:2,title:'Low stock → Alert notification',desc:'When product stock falls below the low-stock threshold, trigger an alert badge on the Inventory nav item.',icon:'📦',color:'var(--amber-bg)',on:true,firedCount:3},
+    {id:3,title:'CRA remittance due in 7 days → WhatsApp',desc:'Send the owner a WhatsApp reminder 7 days before each CRA remittance deadline.',icon:'🏦',color:'var(--blue-bg)',on:true,firedCount:0},
+    {id:4,title:'New invoice paid → Auto-update books',desc:'When an invoice is marked Paid, automatically update revenue in the income statement and cash flow.',icon:'💰',color:'var(--green-bg)',on:true,firedCount:5},
+    {id:5,title:'Monthly payroll summary → Email digest',desc:'On the 1st of each month, email the owner a full payroll and CRA remittance summary.',icon:'📊',color:'var(--purple-bg)',on:false,firedCount:0},
+    {id:6,title:'Expense > $1000 → Admin approval flag',desc:'When an expense exceeds $1,000, flag it in the dashboard for admin review.',icon:'⚠️',color:'var(--amber-bg)',on:false,firedCount:0},
+  ];
+  save();
+}
+
+// ================================================================
+// CALC ENGINE
+// ================================================================
+const CPP=0.0499, EI_R=0.0166, CPP_MAX=3867.5, EI_MAX=1049.12, BPA=15705, HST=0.13;
+function deduct(gross,period='Bi-weekly'){
+  const af={Weekly:52,'Bi-weekly':26,'Semi-monthly':24,Monthly:12}[period]||26;
+  const cpp=Math.min(gross*CPP, CPP_MAX/af);
+  const ei=Math.min(gross*EI_R, EI_MAX/af);
+  const txbl=(gross*af)-BPA;
+  let at=0;
+  if(txbl>0){if(txbl<=57375)at=txbl*0.15;else if(txbl<=114750)at=57375*0.15+(txbl-57375)*0.205;else at=57375*0.15+57375*0.205+(txbl-114750)*0.26;}
+  const tax=Math.max(0,at/af);
+  const net=gross-cpp-ei-tax;
+  return {gross,cpp:r2(cpp),ei:r2(ei),tax:r2(tax),net:r2(net),cpp_er:r2(cpp),ei_er:r2(ei*1.4),cra:r2(cpp+cpp+ei+ei*1.4+tax)};
+}
+function r2(n){return Math.round(n*100)/100}
+function fmt(n){return '$'+(r2(n||0)).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtK(n){return n>=1000?'$'+Math.round(n/100)/10+'K':fmt(n)}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+const panelTitles = {dashboard:'Dashboard',crm:'CRM & Leads',inventory:'Inventory',invoices:'Invoices',payroll:'Payroll',expenses:'Expenses',books:'Accounting Books',tax:'Tax & CRA',whatsapp:'WhatsApp AI',ocr:'OCR Receipt Scanner',triggers:'Automation Triggers',settings:'Settings & RBAC'};
+const panelSubs = {dashboard:'Business Command Center',crm:'Customers & lead pipeline',inventory:'Stock management & SKU tracking',invoices:'Financial Suite',payroll:'CPP · EI · CRA remittance',expenses:'HST · ITC tracking',books:'Auto-generated financial statements',tax:'CRA-ready summaries',whatsapp:'Powered by Claude AI',ocr:'Tesseract.js / AWS Textract ready',triggers:'If-this-then-that automation',settings:'Admin configuration'};
+
+function go(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(el)el.classList.add('active');
+  document.getElementById('topTitle').textContent=panelTitles[id]||id;
+  document.getElementById('topSub').textContent=panelSubs[id]||'';
+  renderPanel(id);
+  updateRBAC();
+}
+
+function renderPanel(id){
+  const r={
+    dashboard:renderDashboard,
+    crm:renderCRM,
+    inventory:renderInventory,
+    invoices:renderInvoiceList,
+    payroll:renderPayroll,
+    expenses:renderExpenses,
+    books:renderBooks,
+    tax:renderTax,
+    triggers:renderTriggers,
+  };
+  if(r[id])r[id]();
+}
+
+// ================================================================
+// RBAC
+// ================================================================
+function updateRBAC(){
+  const isAdmin = S.role === 'admin';
+  document.getElementById('roleName').textContent = isAdmin ? 'Admin Access' : 'Staff Access';
+  document.getElementById('roleBadge').textContent = isAdmin ? 'FULL_ACCESS' : 'VIEW_ONLY';
+  document.getElementById('roleDot').className = 'role-dot ' + S.role;
+  document.getElementById('roleLabel').textContent = isAdmin ? 'Admin' : 'Staff';
+  document.getElementById('roleIcon').textContent = isAdmin ? '🔐' : '👤';
+
+  // Show/hide RBAC banners
+  ['rbac-inv','rbac-fin','rbac-books'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.toggle('show', !isAdmin);
+  });
+}
+
+function toggleRole(){
+  S.role = S.role==='admin' ? 'staff' : 'admin';
+  localStorage.setItem(KEY+'role', S.role);
+  updateRBAC();
+  renderPanel(document.querySelector('.panel.active')?.id?.replace('panel-',''));
+  showToast('Switched to '+S.role.toUpperCase()+' role','🔄','amber');
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+let revChart=null, pipeChart=null;
+function renderDashboard(){
+  const rev=S.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.subtotal,0);
+  const expTotal=S.expenses.reduce((a,e)=>a+e.amount,0);
+  const payTotal=S.payrolls.reduce((a,p)=>a+p.gross,0);
+  const profit=rev-expTotal-payTotal;
+  const overdue=S.invoices.filter(i=>i.status==='overdue');
+  const leads=S.customers.filter(c=>c.status!=='closed').length;
+  const lowStk=S.products.filter(p=>p.stock<=p.low);
+  const cra=S.payrolls.reduce((a,p)=>a+p.cra,0);
+
+  // RBAC: hide financial KPIs for staff
+  const isAdmin=S.role==='admin';
+
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi ${isAdmin?'green':''}"><div class="kpi-label">Monthly revenue</div><div class="kpi-value mono ${isAdmin?'green':''}">${isAdmin?fmtK(rev):'—'}</div><div class="kpi-change ${profit>=0?'up':'dn'}">${isAdmin?(profit>=0?'↑':'↓')+' '+fmtK(Math.abs(profit))+' profit':''}</div><div class="kpi-icon">💰</div></div>
+    <div class="kpi amber"><div class="kpi-label">Active leads</div><div class="kpi-value mono">${leads}</div><div class="kpi-change neutral">↑ ${S.customers.filter(c=>c.status==='lead').length} new leads</div><div class="kpi-icon">👥</div></div>
+    <div class="kpi ${lowStk.length?'red':''}"><div class="kpi-label">Low stock alerts</div><div class="kpi-value mono ${lowStk.length?'red':''}">${lowStk.length}</div><div class="kpi-change ${lowStk.length?'dn':'neutral'}">${lowStk.length?'⚠ Requires attention':'✓ All stocked'}</div><div class="kpi-icon">📦</div></div>
+    <div class="kpi ${overdue.length?'red':''}"><div class="kpi-label">${isAdmin?'CRA owing':'Overdue invoices'}</div><div class="kpi-value mono">${isAdmin?fmtK(cra):overdue.length}</div><div class="kpi-change ${isAdmin?'dn':'neutral'}">${isAdmin?'Due May 15':overdue.length+' invoices overdue'}</div><div class="kpi-icon">${isAdmin?'🏦':'📄'}</div></div>`;
+
+  // Revenue chart
+  const months=['Jan','Feb','Mar','Apr','May','Jun'];
+  const revData=[0,0,0,rev,0,0];
+  const expData=[0,0,0,expTotal+payTotal,0,0];
+  const ctx=document.getElementById('revenueChart');
+  if(revChart){revChart.destroy();}
+  revChart=new Chart(ctx,{type:'bar',data:{labels:months,datasets:[{label:'Revenue',data:revData,backgroundColor:'rgba(0,229,160,0.7)',borderRadius:4},{label:'Expenses',data:expData,backgroundColor:'rgba(255,71,87,0.5)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8A9BB0',font:{size:11}}}},scales:{x:{ticks:{color:'#4A5A6A'},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#4A5A6A',callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  // Pipeline donut
+  const stages={lead:0,qualified:0,proposal:0,negotiation:0,closed:0};
+  S.customers.forEach(c=>stages[c.status]=(stages[c.status]||0)+1);
+  const ctx2=document.getElementById('pipelineChart');
+  if(pipeChart){pipeChart.destroy();}
+  pipeChart=new Chart(ctx2,{type:'doughnut',data:{labels:Object.keys(stages),datasets:[{data:Object.values(stages),backgroundColor:['#3D9CFF','#00E5A0','#F5A623','#A78BFA','#FF4757'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8A9BB0',font:{size:10},boxWidth:10}}}}});
+
+  // Low stock
+  document.getElementById('d-low-count').textContent=lowStk.length;
+  document.getElementById('d-low-list').innerHTML=lowStk.length?lowStk.map(p=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px"><span style="color:var(--text2)">${p.name}</span><span class="badge ${p.stock===0?'badge-red':'badge-amber'}">${p.stock} left</span></div>`).join(''):'<div style="text-align:center;padding:16px;font-size:12px;color:var(--text3)">✓ All stock healthy</div>';
+
+  // Activity feed
+  const acts=[];
+  S.payrolls.slice(0,2).forEach(p=>acts.push({icon:'💵',text:`${p.employee} paid ${fmt(p.net)}`,date:p.date}));
+  S.invoices.slice(0,2).forEach(i=>acts.push({icon:'📄',text:`Invoice ${i.num} — ${i.client}`,date:i.date}));
+  acts.sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('d-activity').innerHTML=acts.slice(0,5).map(a=>`<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)"><span>${a.icon}</span><span style="flex:1;color:var(--text2)">${a.text}</span><span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${a.date}</span></div>`).join('');
+
+  // CRA deadlines
+  const hstNet=Math.max(0,S.invoices.reduce((a,i)=>a+i.hst,0)-S.expenses.reduce((a,e)=>a+e.hst,0));
+  document.getElementById('d-cra-deadlines').innerHTML=[
+    {label:'Payroll remittance',date:'May 15',color:'var(--amber)',amt:isAdmin?fmt(cra):''},
+    {label:'HST return Q2',date:'Jul 31',color:'var(--blue)',amt:isAdmin?fmt(hstNet):''},
+    {label:'T4 slips deadline',date:'Feb 28 \'26',color:'var(--text3)',amt:''},
+  ].map(d=>`<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span style="color:var(--text2)">${d.label}</span>${d.amt?` <span style="color:var(--amber);font-family:var(--mono);font-size:11px">${d.amt}</span>`:''}</div><span style="font-weight:600;color:${d.color};font-family:var(--mono);font-size:11px">${d.date}</span></div>`).join('');
+
+  // Update nav badges
+  document.getElementById('nb-crm').textContent=leads;
+  const invEl=document.getElementById('nb-inv');
+  if(lowStk.length){invEl.textContent=lowStk.length;invEl.style.display='';}else{invEl.style.display='none';}
+}
+
+// ================================================================
+// CRM
+// ================================================================
+let crmSort={col:'name',asc:true};
+function renderCRM(){
+  const search=(document.getElementById('crm-search')?.value||'').toLowerCase();
+  const filter=document.getElementById('crm-filter')?.value||'';
+  let list=S.customers.filter(c=>{
+    const match=!search||(c.fname+' '+c.lname+c.company+c.email).toLowerCase().includes(search);
+    return match&&(!filter||c.status===filter);
+  });
+  document.getElementById('crm-count-sub').textContent=list.length+' / '+S.customers.length+' contacts';
+
+  const sBadge={lead:'badge-blue',qualified:'badge-green',proposal:'badge-amber',negotiation:'badge-purple',closed:'badge-gray'};
+  const tbody=document.getElementById('crm-tbody');
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="8"><div class="tbl-empty"><div class="tbl-empty-icon">👥</div><div class="tbl-empty-title">No contacts found</div><div class="tbl-empty-sub">Try a different search or filter</div><button class="btn btn-primary" onclick="openModal('modalCustomer')">+ Add contact</button></div></td></tr>`;
+  } else {
+    tbody.innerHTML=list.map(c=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text2)">${(c.fname[0]||'')+(c.lname[0]||'')}</div><div><div style="font-weight:600;font-size:13px">${hl(c.fname+' '+c.lname,search)}</div></div></div></td>
+      <td style="color:var(--text2)">${hl(c.company||'—',search)}</td>
+      <td class="mono" style="font-size:11px">${c.email}</td>
+      <td class="mono" style="font-size:11px">${c.phone}</td>
+      <td><span class="badge ${sBadge[c.status]||'badge-gray'}">${c.status}</span></td>
+      <td class="mono" style="color:var(--green)">${fmt(c.value||0)}</td>
+      <td><span class="badge badge-gray">${c.source||'—'}</span></td>
+      <td><div style="display:flex;gap:4px"><button class="btn btn-ghost btn-xs" onclick="openDrawer(${c.id})">👁 View</button><button class="btn btn-ghost btn-xs" onclick="editCustomer(${c.id})">✏</button><button class="btn btn-danger btn-xs" onclick="deleteCustomer(${c.id})">✕</button></div></td>
+    </tr>`).join('');
+  }
+
+  // Pipeline
+  const stages=['lead','qualified','proposal','negotiation','closed'];
+  const stageColors={lead:'var(--blue)',qualified:'var(--green)',proposal:'var(--amber)',negotiation:'var(--purple)',closed:'var(--text3)'};
+  const pipeEl=document.getElementById('crm-pipeline');
+  if(!pipeEl)return;
+  pipeEl.innerHTML=stages.map(st=>{
+    const items=S.customers.filter(c=>c.status===st);
+    return `<div class="pipeline-col">
+      <div class="pipeline-col-head" style="color:${stageColors[st]}">${st.toUpperCase()}<span class="pipeline-count">${items.length}</span></div>
+      ${items.map(c=>`<div class="pipeline-card" onclick="openDrawer(${c.id})"><div class="pipeline-card-name">${c.fname} ${c.lname}</div><div style="font-size:11px;color:var(--text3)">${c.company}</div><div class="pipeline-card-val">${fmt(c.value||0)}</div><div class="pipeline-card-date">${c.source}</div></div>`).join('')}
+      ${!items.length?`<div style="font-size:11px;color:var(--text3);text-align:center;padding:16px">No leads</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function hl(text,q){if(!q)return text;const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return text.replace(re,'<span class="hl">$1</span>');}
+
+function openDrawer(id){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  document.getElementById('drawer-av').textContent=(c.fname[0]||'')+(c.lname[0]||'');
+  document.getElementById('drawer-name').textContent=c.fname+' '+c.lname;
+  document.getElementById('drawer-meta').textContent=c.company+' · '+c.status.toUpperCase();
+  const ints=c.interactions||[];
+  document.getElementById('drawerBody').innerHTML=`
+    <div style="margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="color:var(--text3);margin-bottom:3px">Email</div><div>${c.email}</div></div>
+        <div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="color:var(--text3);margin-bottom:3px">Phone</div><div>${c.phone}</div></div>
+        <div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="color:var(--text3);margin-bottom:3px">Deal value</div><div style="color:var(--green);font-weight:600">${fmt(c.value)}</div></div>
+        <div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="color:var(--text3);margin-bottom:3px">Source</div><div>${c.source}</div></div>
+      </div>
+      ${c.notes?`<div style="margin-top:8px;background:var(--bg3);padding:10px;border-radius:var(--r);font-size:12px;color:var(--text2)">${c.notes}</div>`:''}
+    </div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Interaction history</div>
+    ${ints.length?ints.map(i=>`<div class="interaction-item ${i.type}"><div class="interaction-date">${i.type.toUpperCase()} · ${i.date}</div><div class="interaction-text">${i.text}</div></div>`).join(''):'<div style="font-size:12px;color:var(--text3)">No interactions logged yet.</div>'}
+    <div style="margin-top:12px">
+      <input class="fi" id="new-int-text" placeholder="Log an interaction..." style="margin-bottom:8px">
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-sm" onclick="logInteraction(${c.id},'call')">📞 Call</button>
+        <button class="btn btn-outline btn-sm" onclick="logInteraction(${c.id},'email')">📧 Email</button>
+        <button class="btn btn-outline btn-sm" onclick="logInteraction(${c.id},'note')">📝 Note</button>
+      </div>
+    </div>`;
+  document.getElementById('drawerOv').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+
+function closeDrawer(){document.getElementById('drawerOv').classList.remove('open');document.getElementById('drawer').classList.remove('open');}
+
+function logInteraction(cid, type){
+  const text=document.getElementById('new-int-text').value.trim();
+  if(!text){showToast('Enter interaction notes','⚠️','amber');return;}
+  const c=S.customers.find(x=>x.id===cid);
+  if(!c)return;
+  if(!c.interactions)c.interactions=[];
+  c.interactions.unshift({type,date:new Date().toISOString().split('T')[0],text});
+  save();openDrawer(cid);showToast('Interaction logged','✅','green');
+}
+
+let editingCustomerId=null;
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function saveCustomer(){
+  const fn=document.getElementById('mc-fname').value.trim();
+  if(!fn){showToast('Enter first name','⚠️','amber');return;}
+  if(editingCustomerId){
+    const c=S.customers.find(x=>x.id===editingCustomerId);
+    if(c){c.fname=fn;c.lname=document.getElementById('mc-lname').value;c.email=document.getElementById('mc-email').value;c.phone=document.getElementById('mc-phone').value;c.company=document.getElementById('mc-company').value;c.status=document.getElementById('mc-status').value;c.value=parseFloat(document.getElementById('mc-value').value)||0;c.source=document.getElementById('mc-source').value;c.notes=document.getElementById('mc-notes').value;}
+    editingCustomerId=null;
+  } else {
+    S.customers.push({id:Date.now(),fname:fn,lname:document.getElementById('mc-lname').value,email:document.getElementById('mc-email').value,phone:document.getElementById('mc-phone').value,company:document.getElementById('mc-company').value,status:document.getElementById('mc-status').value,value:parseFloat(document.getElementById('mc-value').value)||0,source:document.getElementById('mc-source').value,notes:document.getElementById('mc-notes').value,interactions:[]});
+  }
+  save();closeModal('modalCustomer');renderCRM();renderDashboard();showToast('Customer saved','✅','green');
+}
+function editCustomer(id){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  editingCustomerId=id;
+  ['mc-fname','mc-lname','mc-email','mc-phone','mc-company','mc-notes'].forEach((fid,i)=>{const keys=['fname','lname','email','phone','company','notes'];document.getElementById(fid).value=c[keys[i]]||'';});
+  document.getElementById('mc-status').value=c.status;
+  document.getElementById('mc-value').value=c.value;
+  document.getElementById('mc-source').value=c.source;
+  document.getElementById('mc-title').textContent='Edit Customer';
+  document.getElementById('mc-save-btn').textContent='Update customer';
+  openModal('modalCustomer');
+}
+function deleteCustomer(id){if(!confirm('Delete this customer?'))return;S.customers=S.customers.filter(c=>c.id!==id);save();renderCRM();showToast('Customer deleted','🗑','red');}
+
+// ================================================================
+// INVENTORY
+// ================================================================
+function renderInventory(){
+  const search=(document.getElementById('inv-search')?.value||'').toLowerCase();
+  const filter=document.getElementById('inv-filter')?.value||'';
+  const isAdmin=S.role==='admin';
+  let list=S.products.filter(p=>{
+    const match=!search||(p.name+p.sku+p.cat).toLowerCase().includes(search);
+    return match&&(!filter||p.cat===filter);
+  });
+  document.getElementById('inv-count-sub').textContent=list.length+' / '+S.products.length+' products · '+S.products.filter(p=>p.stock<=p.low).length+' low stock';
+  const tbody=document.getElementById('inv-tbody');
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="9"><div class="tbl-empty"><div class="tbl-empty-icon">📦</div><div class="tbl-empty-title">No products found</div><div class="tbl-empty-sub">Add products or import via CSV</div><button class="btn btn-primary" onclick="openModal('modalProduct')">+ Add product</button></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=list.map(p=>{
+    const pct=Math.min(100,Math.round(p.stock/(p.low*3||30)*100));
+    const stClass=p.stock===0?'out':p.stock<=p.low?'low':'good';
+    const stBadge=p.stock===0?'badge-red':p.stock<=p.low?'badge-amber':'badge-green';
+    const stLabel=p.stock===0?'Out of stock':p.stock<=p.low?'Low stock':'In stock';
+    return `<tr>
+      <td><div style="font-weight:600;font-size:13px">${hl(p.name,search)}</div></td>
+      <td><span class="mono" style="font-size:11px;color:var(--text3)">${p.sku}</span></td>
+      <td><span class="badge badge-gray">${p.cat}</span></td>
+      <td class="mono">${isAdmin?fmt(p.cost):'—'}</td>
+      <td class="mono" style="color:var(--green)">${isAdmin?fmt(p.price):'—'}</td>
+      <td><div style="font-weight:600">${p.stock}</div><div class="stock-bar" style="width:60px"><div class="stock-fill ${stClass}" style="width:${pct}%"></div></div></td>
+      <td><span class="badge ${stBadge}">${stLabel}</span></td>
+      <td style="font-size:12px;color:var(--text3)">${p.supplier}</td>
+      <td><div style="display:flex;gap:3px"><button class="btn btn-ghost btn-xs" onclick="editProduct(${p.id})">✏</button><button class="btn btn-ghost btn-xs" onclick="restockProduct(${p.id})">+</button><button class="btn btn-danger btn-xs" onclick="deleteProduct(${p.id})">✕</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function saveProduct(){
+  const name=document.getElementById('mp-name').value.trim();
+  if(!name){showToast('Enter product name','⚠️','amber');return;}
+  S.products.push({id:Date.now(),name,sku:document.getElementById('mp-sku').value,cat:document.getElementById('mp-cat').value,cost:parseFloat(document.getElementById('mp-cost').value)||0,price:parseFloat(document.getElementById('mp-price').value)||0,stock:parseInt(document.getElementById('mp-stock').value)||0,low:parseInt(document.getElementById('mp-low').value)||5,supplier:document.getElementById('mp-supplier').value});
+  save();closeModal('modalProduct');renderInventory();renderDashboard();showToast('Product added','✅','green');
+}
+function editProduct(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  ['mp-name','mp-sku','mp-cost','mp-price','mp-stock','mp-low','mp-supplier'].forEach((fid,i)=>{const keys=['name','sku','cost','price','stock','low','supplier'];document.getElementById(fid).value=p[keys[i]]||'';});
+  document.getElementById('mp-cat').value=p.cat;
+  document.getElementById('mp-title').textContent='Edit Product';
+  openModal('modalProduct');
+}
+function deleteProduct(id){if(!confirm('Delete this product?'))return;S.products=S.products.filter(p=>p.id!==id);save();renderInventory();showToast('Deleted','🗑','red');}
+function restockProduct(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const qty=parseInt(prompt('Add how many units?','20'));
+  if(isNaN(qty)||qty<=0)return;
+  p.stock+=qty;save();renderInventory();showToast(`Added ${qty} units to ${p.name}`,'📦','green');
+}
+
+// CSV Import
+let csvData=[];
+function handleCSV(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const lines=ev.target.result.trim().split('\n').slice(1);
+    csvData=lines.map(line=>{
+      const [name,sku,cat,cost,price,stock,low,supplier]=line.split(',').map(s=>s.trim().replace(/"/g,''));
+      return{name,sku,cat:cat||'Dry goods',cost:parseFloat(cost)||0,price:parseFloat(price)||0,stock:parseInt(stock)||0,low:parseInt(low)||5,supplier:supplier||''};
+    }).filter(p=>p.name);
+    document.getElementById('csvPreview').innerHTML=`<div style="font-size:12px;color:var(--green);margin-bottom:6px">✓ ${csvData.length} products ready to import</div><div style="font-family:var(--mono);font-size:11px;color:var(--text3);max-height:120px;overflow-y:auto">${csvData.slice(0,5).map(p=>p.name).join('<br>')}${csvData.length>5?`<br>+${csvData.length-5} more...`:''}</div>`;
+    document.getElementById('csvImportBtn').style.display='';
+  };
+  reader.readAsText(file);
+}
+function importCSV(){S.products.push(...csvData.map(p=>({...p,id:Date.now()+Math.random()})));save();closeModal('modalCSV');renderInventory();showToast(`Imported ${csvData.length} products`,'📂','green');}
+
+// ================================================================
+// INVOICES
+// ================================================================
+let invItemLines=[{desc:'',qty:1,rate:0}];
+function openInvoiceModal(){
+  invItemLines=[{desc:'',qty:1,rate:0}];
+  renderInvLines();
+  document.getElementById('mi-date').value=new Date().toISOString().split('T')[0];
+  const d=new Date();d.setDate(d.getDate()+30);
+  document.getElementById('mi-due').value=d.toISOString().split('T')[0];
+  openModal('modalInvoice');
+}
+function renderInvLines(){
+  document.getElementById('mi-items').innerHTML=invItemLines.map((it,i)=>`<div style="display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:6px;margin-bottom:6px"><input class="fi" placeholder="Description" value="${it.desc}" oninput="invItemLines[${i}].desc=this.value"><input class="fi" type="number" placeholder="Qty" value="${it.qty}" oninput="invItemLines[${i}].qty=parseFloat(this.value)||1"><input class="fi" type="number" placeholder="Rate $" value="${it.rate||''}" oninput="invItemLines[${i}].rate=parseFloat(this.value)||0"><button class="btn btn-danger btn-xs btn-icon" onclick="invItemLines.splice(${i},1);renderInvLines()">✕</button></div>`).join('');
+}
+function addInvLine(){invItemLines.push({desc:'',qty:1,rate:0});renderInvLines();}
+function saveInvoice(){
+  const client=document.getElementById('mi-client').value.trim();
+  if(!client){showToast('Enter client name','⚠️','amber');return;}
+  const sub=r2(invItemLines.reduce((a,it)=>a+it.qty*it.rate,0));
+  if(!sub){showToast('Add line items','⚠️','amber');return;}
+  const hst=r2(sub*HST);
+  const num='INV-'+(String(S.invoices.length+1).padStart(3,'0'));
+  S.invoices.unshift({id:Date.now(),num,date:document.getElementById('mi-date').value,due:document.getElementById('mi-due').value,client,email:document.getElementById('mi-email').value,subtotal:sub,hst,total:r2(sub+hst),status:'pending',notes:document.getElementById('mi-notes').value,items:[...invItemLines]});
+  save();closeModal('modalInvoice');renderInvoiceList();renderDashboard();showToast(num+' created — '+fmt(r2(sub+hst)),'📄','green');
+}
+
+function renderInvoiceList(){
+  const filter=document.getElementById('inv-status-filter')?.value||'';
+  const isAdmin=S.role==='admin';
+  const list=filter?S.invoices.filter(i=>i.status===filter):S.invoices;
+  document.getElementById('inv-fin-sub').textContent=list.length+' invoices';
+
+  const paid=S.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0);
+  const pending=S.invoices.filter(i=>i.status==='pending').reduce((a,i)=>a+i.total,0);
+  const overdue=S.invoices.filter(i=>i.status==='overdue').reduce((a,i)=>a+i.total,0);
+  const hstCol=S.invoices.reduce((a,i)=>a+i.hst,0);
+  document.getElementById('inv-kpis').innerHTML=`
+    <div class="kpi green"><div class="kpi-label">Paid</div><div class="kpi-value mono green" style="font-size:22px">${isAdmin?fmtK(paid):S.invoices.filter(i=>i.status==='paid').length}</div></div>
+    <div class="kpi amber"><div class="kpi-label">Pending</div><div class="kpi-value mono" style="font-size:22px;color:var(--amber)">${isAdmin?fmtK(pending):S.invoices.filter(i=>i.status==='pending').length}</div></div>
+    <div class="kpi red"><div class="kpi-label">Overdue</div><div class="kpi-value mono red" style="font-size:22px">${isAdmin?fmtK(overdue):S.invoices.filter(i=>i.status==='overdue').length}</div></div>
+    <div class="kpi"><div class="kpi-label">HST collected</div><div class="kpi-value mono" style="font-size:22px">${isAdmin?fmtK(hstCol):'—'}</div></div>`;
+
+  const sBadge={paid:'badge-green',pending:'badge-amber',overdue:'badge-red'};
+  const tbody=document.getElementById('inv-tbody');
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="9"><div class="tbl-empty"><div class="tbl-empty-icon">📄</div><div class="tbl-empty-title">No invoices found</div><button class="btn btn-primary" onclick="openInvoiceModal()">+ Create invoice</button></div></td></tr>`;return;}
+  tbody.innerHTML=list.map(inv=>`<tr>
+    <td class="mono" style="color:var(--green)">${inv.num}</td>
+    <td style="font-weight:600">${inv.client}</td>
+    <td class="mono" style="font-size:11px">${inv.date}</td>
+    <td class="mono" style="font-size:11px;color:${inv.status==='overdue'?'var(--red)':'var(--text3)'}">${inv.due}</td>
+    <td class="mono">${isAdmin?fmt(inv.subtotal):'—'}</td>
+    <td class="mono" style="color:var(--amber)">${isAdmin?fmt(inv.hst):'—'}</td>
+    <td class="mono" style="font-weight:600;color:var(--green)">${isAdmin?fmt(inv.total):'—'}</td>
+    <td><span class="badge ${sBadge[inv.status]||'badge-gray'}">${inv.status}</span></td>
+    <td><div style="display:flex;gap:3px">
+      <button class="btn btn-ghost btn-xs" onclick="previewInvoice(${inv.id})">👁</button>
+      ${inv.status!=='paid'?`<button class="btn btn-ghost btn-xs" onclick="markPaid(${inv.id})">✓ Paid</button>`:''}
+      <button class="btn btn-danger btn-xs" onclick="deleteInvoice(${inv.id})">✕</button>
+    </div></td>
+  </tr>`).join('');
+}
+
+function markPaid(id){const i=S.invoices.find(x=>x.id===id);if(i){i.status='paid';save();renderInvoiceList();renderDashboard();showToast(i.num+' marked paid','✅','green');}}
+function deleteInvoice(id){if(!confirm('Delete this invoice?'))return;S.invoices=S.invoices.filter(i=>i.id!==id);save();renderInvoiceList();showToast('Invoice deleted','🗑','red');}
+
+function previewInvoice(id){
+  const inv=S.invoices.find(x=>x.id===id);if(!inv)return;
+  const isAdmin=S.role==='admin';
+  const sBadgeColor={paid:'var(--green)',pending:'var(--amber)',overdue:'var(--red)'};
+  document.getElementById('inv-preview-area').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="display:flex;gap:8px">
+        <span style="background:${sBadgeColor[inv.status]};color:var(--bg);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--mono)">${inv.status.toUpperCase()}</span>
+        ${inv.status!=='paid'?`<button class="btn btn-primary btn-sm" onclick="markPaid(${inv.id});previewInvoice(${inv.id})">Mark as paid</button>`:''}
+        <button class="btn btn-outline btn-sm" onclick="showToast('Invoice PDF exported','📄','green')">Export PDF</button>
+      </div>
+    </div>
+    <div class="inv-preview-wrap">
+      <div class="inv-header"><div><div class="inv-logo-text">PayrollPlus</div><div style="font-size:12px;color:var(--text3);margin-top:4px">Patel Sweet House<br>Brampton, ON · ${document.getElementById('mi-hst-num')?.value||'HST# 123456789'}</div></div><div class="inv-meta">${inv.num}<br>Issued: ${inv.date}<br>Due: ${inv.due}</div></div>
+      <div class="inv-parties"><div><div class="inv-party-lbl">From</div><div class="inv-party-name">Patel Sweet House</div><div style="font-size:12px;color:var(--text3)">Brampton, ON</div></div><div><div class="inv-party-lbl">Bill to</div><div class="inv-party-name">${inv.client}</div><div style="font-size:12px;color:var(--text3)">${inv.email}</div></div></div>
+      <table class="inv-tbl"><thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${inv.items.map(it=>`<tr><td>${it.desc}</td><td style="text-align:right">${it.qty}</td><td style="text-align:right">${isAdmin?fmt(it.rate):'—'}</td><td style="text-align:right">${isAdmin?fmt(it.qty*it.rate):'—'}</td></tr>`).join('')}</tbody></table>
+      <div class="inv-totals"><div class="inv-total-col"><div class="inv-total-row"><span>Subtotal</span><span>${isAdmin?fmt(inv.subtotal):'—'}</span></div><div class="inv-total-row"><span>HST (13%)</span><span>${isAdmin?fmt(inv.hst):'—'}</span></div><div class="inv-total-row"><span>Total</span><span>${isAdmin?fmt(inv.total):'—'}</span></div></div></div>
+      ${inv.notes?`<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)">Notes: ${inv.notes}</div>`:''}
+    </div>`;
+  // Switch to preview tab
+  const tabBtns=document.querySelectorAll('#panel-invoices .tab-btn');
+  const tabPanels=document.querySelectorAll('#panel-invoices .tab-panel');
+  tabBtns.forEach(b=>b.classList.remove('active'));tabPanels.forEach(p=>p.classList.remove('active'));
+  tabBtns[1].classList.add('active');document.getElementById('tab-inv-view').classList.add('active');
+}
+
+// ================================================================
+// PAYROLL
+// ================================================================
+function calcPayroll(){
+  const g=parseFloat(document.getElementById('pr-gross').value);
+  const el=document.getElementById('pr-preview');
+  if(!g||g<=0){el.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px">Enter gross pay to see breakdown</div>';return;}
+  const d=deduct(g,document.getElementById('pr-period').value);
+  el.innerHTML=`<div class="calc-row"><span>Gross pay</span><span class="mono">${fmt(d.gross)}</span></div><div class="calc-row"><span>CPP (4.99%)</span><span class="mono" style="color:var(--red)">-${fmt(d.cpp)}</span></div><div class="calc-row"><span>EI (1.66%)</span><span class="mono" style="color:var(--red)">-${fmt(d.ei)}</span></div><div class="calc-row"><span>Tax (est)</span><span class="mono" style="color:var(--red)">-${fmt(d.tax)}</span></div><div class="calc-row"><span style="font-weight:700">Net pay</span><span class="mono" style="color:var(--green);font-size:16px">${fmt(d.net)}</span></div><div style="margin-top:8px;padding:8px;background:rgba(245,166,35,0.08);border-radius:var(--r);font-size:11px;font-family:var(--mono);color:var(--amber)">CRA remittance: ${fmt(d.cra)}</div>`;
+}
+
+function processPayroll(){
+  const emp=document.getElementById('pr-emp').value;
+  const g=parseFloat(document.getElementById('pr-gross').value);
+  if(!emp){showToast('Select employee','⚠️','amber');return;}
+  if(!g||g<=0){showToast('Enter gross pay','⚠️','amber');return;}
+  const d=deduct(g,document.getElementById('pr-period').value);
+  S.payrolls.unshift({id:Date.now(),date:document.getElementById('pr-date').value||new Date().toISOString().split('T')[0],employee:emp,...d,period:document.getElementById('pr-period').value});
+  save();renderPayroll();renderDashboard();showToast(`${emp} — ${fmt(d.net)} net`,'💵','green');
+  document.getElementById('pr-gross').value='';
+  document.getElementById('pr-preview').innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px">Enter gross pay to see breakdown</div>';
+}
+
+function renderPayroll(){
+  const sel=document.getElementById('pr-emp');
+  sel.innerHTML='<option value="">Select...</option>'+S.employees.map(e=>`<option>${e.fname} ${e.lname}</option>`).join('');
+  const cards=document.getElementById('emp-cards');
+  document.getElementById('emp-count-badge').textContent=S.employees.length;
+  cards.innerHTML=S.employees.map(e=>{
+    const ytd=S.payrolls.filter(p=>p.employee===e.fname+' '+e.lname).reduce((a,p)=>a+p.gross,0);
+    return `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border-radius:var(--r);padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:7px;background:var(--bg2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${(e.fname[0]||'')+e.lname[0]||''}</div><div><div style="font-size:13px;font-weight:600">${e.fname} ${e.lname}</div><div style="font-size:11px;color:var(--text3)">${e.role} · ${e.freq}</div></div></div><div style="text-align:right"><div style="font-size:12px;font-family:var(--mono);color:var(--green)">${fmt(e.pay)}</div><div style="font-size:10px;color:var(--text3)">YTD: ${fmt(ytd)}</div></div></div>`;
+  }).join('')||'<div style="font-size:12px;color:var(--text3);text-align:center;padding:16px">No employees. Add one first.</div>';
+  const tb=document.getElementById('pr-tbody');
+  document.getElementById('pr-hist-count').textContent=S.payrolls.length+' records';
+  tb.innerHTML=S.payrolls.map(p=>`<tr><td class="mono" style="font-size:11px">${p.date}</td><td style="font-weight:600">${p.employee}</td><td class="mono">${fmt(p.gross)}</td><td class="mono" style="color:var(--red)">${fmt(p.cpp)}</td><td class="mono" style="color:var(--red)">${fmt(p.ei)}</td><td class="mono" style="color:var(--red)">${fmt(p.tax)}</td><td class="mono" style="color:var(--green);font-weight:600">${fmt(p.net)}</td><td class="mono" style="color:var(--amber)">${fmt(p.cra)}</td><td><span class="badge badge-gray">${p.period}</span></td></tr>`).join('')||'<tr><td colspan="9"><div class="tbl-empty"><div class="tbl-empty-icon">💵</div><div class="tbl-empty-title">No payroll runs yet</div></div></td></tr>';
+}
+
+function saveEmployee(){
+  const fn=document.getElementById('ee-fname').value.trim();
+  if(!fn){showToast('Enter first name','⚠️','amber');return;}
+  S.employees.push({id:Date.now(),fname:fn,lname:document.getElementById('ee-lname').value,role:document.getElementById('ee-role').value||'Staff',paytype:document.getElementById('ee-paytype').value,pay:parseFloat(document.getElementById('ee-pay').value)||0,freq:document.getElementById('ee-freq').value});
+  save();closeModal('modalEmployee');renderPayroll();showToast(fn+' added','✅','green');
+}
+
+// ================================================================
+// EXPENSES
+// ================================================================
+function openExpModal(){
+  document.getElementById('ex-date').value=new Date().toISOString().split('T')[0];
+  openModal('modalExpense');
+}
+function previewExpHST(){
+  const amt=parseFloat(document.getElementById('ex-amt').value)||0;
+  const hstYes=document.getElementById('ex-hst').value==='yes';
+  const hst=hstYes?r2(amt*13/113):0;
+  document.getElementById('ex-preview').innerHTML=`<div class="calc-row"><span>Total paid</span><span class="mono">${fmt(amt)}</span></div><div class="calc-row"><span>HST (ITC)</span><span class="mono" style="color:var(--green)">${fmt(hst)}</span></div><div class="calc-row"><span>Net expense</span><span class="mono">${fmt(r2(amt-hst))}</span></div>`;
+}
+function saveExpense(){
+  const amt=parseFloat(document.getElementById('ex-amt').value);
+  if(!amt||amt<=0){showToast('Enter amount','⚠️','amber');return;}
+  const hstYes=document.getElementById('ex-hst').value==='yes';
+  const hst=hstYes?r2(amt*13/113):0;
+  S.expenses.unshift({id:Date.now(),date:document.getElementById('ex-date').value,vendor:document.getElementById('ex-vendor').value||'Unknown',cat:document.getElementById('ex-cat').value,amount:amt,hst,net:r2(amt-hst),desc:document.getElementById('ex-notes').value,hstInc:hstYes});
+  save();closeModal('modalExpense');renderExpenses();showToast('Expense saved','🧾','green');
+}
+function renderExpenses(){
+  const total=S.expenses.reduce((a,e)=>a+e.amount,0);
+  const hst=S.expenses.reduce((a,e)=>a+e.hst,0);
+  const byCat={};S.expenses.forEach(e=>{byCat[e.cat]=(byCat[e.cat]||0)+e.amount;});
+  const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('exp-kpis').innerHTML=`
+    <div class="kpi red"><div class="kpi-label">Total expenses (MTD)</div><div class="kpi-value mono" style="color:var(--red)">${fmtK(total)}</div></div>
+    <div class="kpi green"><div class="kpi-label">HST ITCs claimable</div><div class="kpi-value mono green">${fmtK(hst)}</div></div>
+    <div class="kpi"><div class="kpi-label">Top category</div><div class="kpi-value" style="font-size:16px">${top?top[0]:'—'}</div></div>
+    <div class="kpi"><div class="kpi-label">YTD expenses</div><div class="kpi-value mono">${fmtK(total)}</div></div>`;
+  const catColors={COGS:'var(--amber)',Rent:'var(--purple)',Utilities:'var(--blue)',Equipment:'var(--green)',Marketing:'var(--red)',Misc:'var(--text3)'};
+  document.getElementById('exp-cat-chart').innerHTML=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg3)"><span style="width:8px;height:8px;border-radius:50%;background:${catColors[c]||'var(--text3)'};flex-shrink:0"></span><span style="font-size:12px;font-weight:600">${c}</span><span class="mono" style="font-size:11px;color:var(--green)">${fmt(v)}</span><span style="font-size:10px;color:var(--text3)">${total?Math.round(v/total*100)+'%':''}</span></div>`).join('');
+  document.getElementById('exp-tbody').innerHTML=S.expenses.map(e=>`<tr><td class="mono" style="font-size:11px">${e.date}</td><td style="font-weight:600">${e.vendor}</td><td><span class="badge badge-gray">${e.cat}</span></td><td class="mono">${fmt(e.amount)}</td><td class="mono" style="color:var(--green)">${fmt(e.hst)}</td><td class="mono">${fmt(e.net)}</td><td style="font-size:12px;color:var(--text3)">${e.desc||'—'}</td><td><button class="btn btn-danger btn-xs" onclick="S.expenses=S.expenses.filter(x=>x.id!==${e.id});save();renderExpenses();showToast('Deleted','🗑','red')">✕</button></td></tr>`).join('')||'<tr><td colspan="8"><div class="tbl-empty"><div class="tbl-empty-icon">🧾</div><div class="tbl-empty-title">No expenses yet</div><button class="btn btn-primary" onclick="openExpModal()">+ Add expense</button></div></td></tr>';
+}
+
+// ================================================================
+// BOOKS
+// ================================================================
+function fsLine(label,val,type='',indent=false){
+  const cls='fs-line'+(indent?' indent':'')+(type?` ${type}`:'');
+  const color=type==='total'?'var(--green)':val<0?'var(--red)':'';
+  return `<div class="${cls}"><span>${label}</span><span style="font-family:var(--mono);${color?'color:'+color:''}">${fmt(Math.abs(val))}${val<0?' (loss)':''}</span></div>`;
+}
+function renderBooks(){
+  const rev=S.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.subtotal,0);
+  const cogs=S.expenses.filter(e=>e.cat==='COGS').reduce((a,e)=>a+e.amount,0);
+  const rent=S.expenses.filter(e=>e.cat==='Rent').reduce((a,e)=>a+e.amount,0);
+  const util=S.expenses.filter(e=>e.cat==='Utilities').reduce((a,e)=>a+e.amount,0);
+  const other=S.expenses.filter(e=>!['COGS','Rent','Utilities'].includes(e.cat)).reduce((a,e)=>a+e.amount,0);
+  const sal=S.payrolls.reduce((a,p)=>a+p.gross,0);
+  const gp=rev-cogs;
+  const opex=rent+util+sal+other;
+  const ebitda=gp-opex;
+  const tax=Math.max(0,ebitda*0.122);
+  const ni=ebitda-tax;
+  const ar=S.invoices.filter(i=>i.status!=='paid').reduce((a,i)=>a+i.total,0);
+  const cash=Math.max(0,rev-sal-S.expenses.reduce((a,e)=>a+e.amount,0));
+  const ta=cash+ar;
+  const ap=S.expenses.reduce((a,e)=>a+e.amount,0)*0.15;
+  const hstOw=Math.max(0,S.invoices.reduce((a,i)=>a+i.hst,0)-S.expenses.reduce((a,e)=>a+e.hst,0));
+  const payOw=S.payrolls.reduce((a,p)=>a+p.cra,0);
+  const tl=ap+hstOw+payOw;
+  const eq=ta-tl;
+
+  document.getElementById('income-stmt').innerHTML=`<div class="fs-section-head">REVENUE</div>${fsLine('Sales revenue',rev,'')}${fsLine('Total revenue',rev,'subtotal')}<div class="fs-section-head">COST OF GOODS SOLD</div>${fsLine('Purchases / supplies',cogs,'',true)}${fsLine('Gross profit',gp,'subtotal')}<div class="fs-section-head">OPERATING EXPENSES</div>${fsLine('Rent',rent,'',true)}${fsLine('Utilities',util,'',true)}${fsLine('Wages & salaries',sal,'',true)}${fsLine('Other expenses',other,'',true)}${fsLine('Total operating expenses',opex,'subtotal')}${fsLine('EBITDA',ebitda,'subtotal')}<div class="fs-section-head">TAX</div>${fsLine('Estimated tax (12.2%)',tax,'',true)}${fsLine('NET INCOME',ni,'total')}`;
+
+  document.getElementById('balance-assets').innerHTML=`<div class="fs-section-head">ASSETS</div><div class="fs-section-head" style="font-size:9px">Current assets</div>${fsLine('Cash & bank',cash,'',true)}${fsLine('Accounts receivable',ar,'',true)}${fsLine('Total assets',ta,'total')}`;
+  document.getElementById('balance-liab').innerHTML=`<div class="fs-section-head">LIABILITIES & EQUITY</div><div class="fs-section-head" style="font-size:9px">Current liabilities</div>${fsLine('Accounts payable',ap,'',true)}${fsLine('HST payable',hstOw,'',true)}${fsLine('Payroll remittance',payOw,'',true)}${fsLine('Total liabilities',tl,'subtotal')}<div class="fs-section-head" style="font-size:9px">Equity</div>${fsLine("Owner's equity",eq,'',true)}${fsLine('Total liabilities + equity',tl+eq,'total')}`;
+
+  const opCF=ni;const invCF=-(S.expenses.filter(e=>e.cat==='Equipment').reduce((a,e)=>a+e.amount,0));const netCF=opCF+invCF;
+  document.getElementById('cashflow-stmt').innerHTML=`<div class="fs-section-head">OPERATING ACTIVITIES</div>${fsLine('Net income',ni,'',true)}${fsLine('Changes in receivables',-ar,'',true)}${fsLine('Net cash from operations',opCF,'subtotal')}<div class="fs-section-head">INVESTING ACTIVITIES</div>${fsLine('Equipment purchases',invCF,'',true)}${fsLine('Net cash from investing',invCF,'subtotal')}<div class="fs-section-head">NET CHANGE IN CASH</div>${fsLine('Net cash flow',netCF,'total')}${fsLine('Ending cash',Math.max(0,cash),'subtotal')}`;
+
+  const accounts=[{name:'Cash',d:Math.max(0,cash),c:0},{name:'Accounts receivable',d:ar,c:0},{name:'Sales revenue',d:0,c:rev},{name:'COGS',d:cogs,c:0},{name:'Rent expense',d:rent,c:0},{name:'Utilities',d:util,c:0},{name:'Wages',d:sal,c:0},{name:'Other expenses',d:other,c:0},{name:'HST payable',d:0,c:hstOw},{name:'Payroll payable',d:0,c:payOw},{name:"Owner's equity",d:0,c:Math.max(0,eq)}];
+  const totD=accounts.reduce((a,x)=>a+x.d,0),totC=accounts.reduce((a,x)=>a+x.c,0);
+  document.getElementById('trial-tbody').innerHTML=accounts.map(a=>`<tr><td>${a.name}</td><td class="mono" style="text-align:right">${a.d?fmt(a.d):''}</td><td class="mono" style="text-align:right">${a.c?fmt(a.c):''}</td></tr>`).join('')+`<tr style="font-weight:700;background:var(--green-bg)"><td>TOTALS</td><td class="mono" style="text-align:right;color:var(--green)">${fmt(totD)}</td><td class="mono" style="text-align:right;color:var(--green)">${fmt(totC)}</td></tr>`;
+}
+
+// ================================================================
+// TAX
+// ================================================================
+function renderTax(){
+  const hstColl=S.invoices.reduce((a,i)=>a+i.hst,0);
+  const hstITC=S.expenses.reduce((a,e)=>a+e.hst,0);
+  const hstNet=Math.max(0,hstColl-hstITC);
+  const rev=S.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.subtotal,0);
+
+  document.getElementById('hst-content').innerHTML=`
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head"><div class="card-title">GST/HST Return — Q2 2025</div><span class="badge badge-amber">Due Jul 31, 2025</span></div>
+      <div class="fs-section-head">SALES</div>
+      ${fsLine('Line 101 — Total sales',rev)}
+      ${fsLine('Line 103 — HST collected (13%)',hstColl)}
+      <div class="fs-section-head">INPUT TAX CREDITS</div>
+      ${fsLine('Line 106 — ITCs from expenses',hstITC)}
+      ${fsLine('Line 109 — Net HST owing (remit to CRA)',hstNet,'total')}
+    </div>
+    <div class="alert alert-blue" style="font-size:13px;background:var(--blue-bg);border:1px solid rgba(61,156,255,0.25);color:var(--blue)"><span>ℹ</span> File at <strong>cra-arc.gc.ca → My Business Account</strong> or via your accountant. Use the amounts above exactly as shown.</div>`;
+
+  const byEmp={};
+  S.payrolls.forEach(p=>{if(!byEmp[p.employee])byEmp[p.employee]={gross:0,cpp:0,ei:0,tax:0};byEmp[p.employee].gross+=p.gross;byEmp[p.employee].cpp+=p.cpp;byEmp[p.employee].ei+=p.ei;byEmp[p.employee].tax+=p.tax;});
+  document.getElementById('t4-content').innerHTML='<div style="background:var(--amber-bg);border:1px solid rgba(245,166,35,0.25);border-radius:var(--r);padding:12px 14px;font-size:12px;color:var(--amber);margin-bottom:16px">⚠ T4 slips due Feb 28, 2026. Issue to all employees and file with CRA.</div>'+(Object.entries(byEmp).map(([name,d])=>`<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="card-title">${name} — T4 2025</div><button class="btn btn-outline btn-sm" onclick="showToast('T4 exported','📋','green')">Export T4</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px"><div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="font-size:9px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Box 14 — Employment income</div><div class="mono" style="font-weight:700;color:var(--green)">${fmt(d.gross)}</div></div><div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="font-size:9px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Box 16 — CPP</div><div class="mono" style="font-weight:700">${fmt(d.cpp)}</div></div><div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="font-size:9px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Box 18 — EI</div><div class="mono" style="font-weight:700">${fmt(d.ei)}</div></div><div style="background:var(--bg3);padding:10px;border-radius:var(--r)"><div style="font-size:9px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Box 22 — Tax deducted</div><div class="mono" style="font-weight:700">${fmt(d.tax)}</div></div></div></div>`).join(''))||'<div class="tbl-empty"><div class="tbl-empty-icon">📋</div><div class="tbl-empty-title">No payroll yet</div></div>';
+
+  const expT=S.expenses.reduce((a,e)=>a+e.amount,0)+S.payrolls.reduce((a,p)=>a+p.gross,0);
+  const ni=Math.max(0,rev-expT);
+  const fedTax=r2(ni*0.09);const ontTax=r2(ni*0.035);const sbd=r2(ni*0.02);
+  document.getElementById('corp-content').innerHTML=`<div class="card" style="margin-bottom:14px"><div class="card-head"><div class="card-title">T2 Corporate tax estimate — 2025</div><span class="badge badge-gray">Due 6 months after year-end</span></div><div class="fs-section-head">TAXABLE INCOME</div>${fsLine('Net income before tax',ni)}${fsLine('Federal corporate tax (9%)',fedTax)}${fsLine('Ontario corporate tax (3.5%)',ontTax)}${fsLine('Small business deduction credit',-sbd)}${fsLine('Total estimated tax',r2(fedTax+ontTax-sbd),'total')}</div><div class="alert alert-red"><span>⚠</span> This is an estimate only. All T2 returns must be prepared by a licensed CPA. This does not constitute tax advice.</div>`;
+
+  const craP=S.payrolls.reduce((a,p)=>a+p.cra,0);
+  document.getElementById('deadline-content').innerHTML=[
+    {status:'overdue',t:'HST return Q1 2025',d:'April 30, 2025',desc:'File now at cra-arc.gc.ca. Penalty: 1%/month on amount owing.',c:'var(--red)'},
+    {status:'pending',t:'Payroll remittance',d:'May 15, 2025',desc:`${fmt(craP)} owing. Pay via online banking (payee: CRA).`,c:'var(--amber)'},
+    {status:'pending',t:'HST return Q2 2025',d:'July 31, 2025',desc:'Track invoices and expenses until June 30.',c:'var(--amber)'},
+    {status:'upcoming',t:'T4 slips to employees',d:'Feb 28, 2026',desc:'Slips auto-generated from payroll records.',c:'var(--text3)'},
+    {status:'upcoming',t:'Corporate T2 return',d:'Jun 30, 2026',desc:'Consult your CPA. Estimated tax: '+fmt(r2((Math.max(0,rev-expT)*0.122))),c:'var(--text3)'},
+  ].map(d=>`<div style="display:flex;gap:12px;padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:10px;align-items:flex-start"><div style="width:10px;height:10px;border-radius:50%;background:${d.c};flex-shrink:0;margin-top:3px"></div><div style="flex:1"><div style="font-weight:600;margin-bottom:3px">${d.t}</div><div style="font-size:12px;color:var(--text3)">${d.desc}</div></div><div style="font-weight:700;font-family:var(--mono);font-size:11px;color:${d.c};flex-shrink:0">${d.d}</div></div>`).join('');
+}
+
+// ================================================================
+// TRIGGERS
+// ================================================================
+function renderTriggers(){
+  document.getElementById('trigger-list').innerHTML=S.triggers.map(t=>`
+    <div class="trigger-card">
+      <div class="trigger-icon" style="background:${t.color}">${t.icon}</div>
+      <div class="trigger-info">
+        <div class="trigger-title">${t.title}${t.firedCount?`<span class="trigger-fired">fired ${t.firedCount}×</span>`:''}</div>
+        <div class="trigger-desc">${t.desc}</div>
+      </div>
+      <button class="toggle ${t.on?'on':''}" onclick="toggleTrigger(${t.id})"></button>
+    </div>`).join('');
+}
+function toggleTrigger(id){
+  const t=S.triggers.find(x=>x.id===id);if(!t)return;
+  t.on=!t.on;save();renderTriggers();
+  showToast(`${t.title.slice(0,30)}... ${t.on?'enabled':'disabled'}`,t.on?'⚡':'○',t.on?'green':'amber');
+}
+
+// ================================================================
+// OCR SIMULATION
+// ================================================================
+function simulateOCR(e){
+  const file=e.target.files[0];if(!file)return;
+  const zone=document.getElementById('ocrZone');
+  zone.innerHTML='<div class="ocr-zone-icon">⏳</div><div class="ocr-zone-title">Processing receipt...</div><div class="ocr-zone-sub">Running OCR extraction</div>';
+  setTimeout(()=>{
+    zone.innerHTML='<div class="ocr-zone-icon">📸</div><div class="ocr-zone-title">Drop receipt image here</div><div class="ocr-zone-sub">JPG, PNG, PDF — AI extracts all fields automatically</div>';
+    const vendors=['Restaurant Depot','Peel Distributors','Metro Cash & Carry','Enbridge Gas','Rogers Business','Costco Business'];
+    const vendor=vendors[Math.floor(Math.random()*vendors.length)];
+    const amount=Math.round(Math.random()*400+50);
+    const hst=r2(amount*13/113);
+    const cats=['COGS','Utilities','Equipment','Misc'];
+    const cat=cats[Math.floor(Math.random()*cats.length)];
+    const today=new Date().toISOString().split('T')[0];
+    document.getElementById('ocrResult').innerHTML=`<div class="ocr-result">
+🔍 OCR extraction complete — confidence: 97.3%<br><br>
+<span style="color:var(--green)">VENDOR:</span> ${vendor}<br>
+<span style="color:var(--green)">DATE:</span> ${today}<br>
+<span style="color:var(--green)">TOTAL:</span> $${amount}.00<br>
+<span style="color:var(--green)">HST (13%):</span> $${hst}<br>
+<span style="color:var(--green)">NET:</span> $${r2(amount-hst)}<br>
+<span style="color:var(--green)">CATEGORY:</span> ${cat}<br><br>
+<button class="btn btn-primary btn-sm" onclick="autoSaveOCR('${vendor}','${today}',${amount},${hst},'${cat}')">✓ Save to expenses</button>
+    </div>`;
+    S.ocrHistory.unshift({vendor,date:today,amount,hst,cat,file:file.name});
+    document.getElementById('ocr-history').innerHTML=S.ocrHistory.slice(0,5).map(h=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px"><div><strong>${h.vendor}</strong><div style="font-size:10px;color:var(--text3)">${h.date} · ${h.cat}</div></div><div style="text-align:right"><div class="mono" style="color:var(--green)">${fmt(h.amount)}</div><div style="font-size:10px;color:var(--text3)">ITC: ${fmt(h.hst)}</div></div></div>`).join('');
+  },1800);
+}
+function autoSaveOCR(vendor,date,amount,hst,cat){
+  S.expenses.unshift({id:Date.now(),date,vendor,cat,amount,hst,net:r2(amount-hst),desc:'OCR scan',hstInc:true});
+  save();showToast('OCR receipt saved to expenses','🧾','green');
+  document.getElementById('ocrResult').innerHTML='<div style="color:var(--green);font-size:12px;padding:10px">✓ Saved to expenses!</div>';
+}
+function handleOCRDrop(e){e.preventDefault();document.getElementById('ocrZone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f){document.getElementById('ocrFile').files=e.dataTransfer.files;simulateOCR({target:{files:[f]}});}}
+
+// ================================================================
+// WHATSAPP AI
+// ================================================================
+async function sendWA(){
+  const inp=document.getElementById('wa-inp');
+  const msg=inp.value.trim();if(!msg)return;inp.value='';
+  addWABub(msg,'out');
+  const typing=addTyping();
+  const reply=await getWAReply(msg);
+  typing.remove();addWABub(reply,'in');
+  document.getElementById('wa-chat').scrollTop=9999;
+}
+function sendQ(cmd){document.getElementById('wa-inp').value=cmd;sendWA();}
+function addWABub(text,dir){
+  const chat=document.getElementById('wa-chat');
+  const d=document.createElement('div');
+  d.className=`wbub wbub-${dir}`;
+  d.innerHTML=text+'<div class="wbub-time">'+new Date().toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit'})+'</div>';
+  chat.appendChild(d);chat.scrollTop=9999;return d;
+}
+function addTyping(){
+  const chat=document.getElementById('wa-chat');
+  const d=document.createElement('div');
+  d.className='typing-bub';
+  d.innerHTML='<div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>';
+  chat.appendChild(d);chat.scrollTop=9999;return d;
+}
+async function getWAReply(msg){
+  if(S.apiKey){
+    try{
+      const sys=`You are PayrollPlus v3, a Canadian business back-office AI for small businesses in Ontario. Keep responses under 180 words, WhatsApp-friendly.
+RATES: CPP 4.99%, EI 1.66%, Ontario HST 13%, Fed tax: 15% on first $57,375.
+MODULES: payroll, expenses, invoices, inventory, CRM, accounting books, CRA/HST.
+For payroll: show Gross/CPP/EI/Tax/Net/CRA remittance. End with "Record saved ✓". Disclaimer: verify with CPA.`;
+      const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':S.apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:400,system:sys,messages:[{role:'user',content:msg}]})});
+      const data=await res.json();
+      if(data.content?.[0])return data.content[0].text;
+    }catch(e){console.error(e);}
+  }
+  return localWAReply(msg);
+}
+function localWAReply(msg){
+  const m=msg.toLowerCase();
+  const payM=msg.match(/pay\s+(\w+)\s+\$?(\d+(?:\.\d+)?)/i);
+  if(payM){const d=deduct(parseFloat(payM[2]),'Bi-weekly');const n=payM[1].charAt(0).toUpperCase()+payM[1].slice(1);return `✅ Payroll processed!\n\n👤 ${n}\n💰 Gross: ${fmt(d.gross)}\n📉 CPP: -${fmt(d.cpp)}\n📉 EI: -${fmt(d.ei)}\n📉 Tax: -${fmt(d.tax)}\n✅ NET PAY: ${fmt(d.net)}\n\n🏦 CRA: ${fmt(d.cra)}\n\nRecord saved ✓`;}
+  const expM=msg.match(/expense[ds]?\s+\$?(\d+(?:\.\d+)?)\s+(.*)/i);
+  if(expM){const amt=parseFloat(expM[1]);const hst=r2(amt*13/113);return `🧾 Expense logged!\n\n💸 Amount: ${fmt(amt)}\n🔖 HST (ITC): ${fmt(hst)}\n📦 Net: ${fmt(r2(amt-hst))}\n\nRecord saved ✓`;}
+  const invM=msg.match(/invoice\s+(.+?)\s+\$?(\d+(?:\.\d+)?)/i);
+  if(invM){const sub=parseFloat(invM[2]);const hst=r2(sub*HST);return `📄 Invoice created!\n\n👤 ${invM[1]}\n💰 Subtotal: ${fmt(sub)}\n🏷 HST: ${fmt(hst)}\n✅ Total: ${fmt(r2(sub+hst))}\n\nRecord saved ✓`;}
+  if(m.includes('profit')||m.includes('income')){const rev=S.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.subtotal,0);const exp=S.expenses.reduce((a,e)=>a+e.amount,0);const sal=S.payrolls.reduce((a,p)=>a+p.gross,0);const p=rev-exp-sal;return `📊 Profit summary:\n\n💰 Revenue: ${fmt(rev)}\n📦 Expenses: -${fmt(exp)}\n👥 Payroll: -${fmt(sal)}\n\n${p>=0?'✅':'⚠️'} Net: ${fmt(Math.abs(p))}${p<0?' (loss)':''}`;}
+  if(m.includes('hst')||m.includes('gst')){const c=S.invoices.reduce((a,i)=>a+i.hst,0);const itc=S.expenses.reduce((a,e)=>a+e.hst,0);return `🏦 HST balance:\n\nCollected: ${fmt(c)}\nITCs: -${fmt(itc)}\nNet owing: ${fmt(Math.max(0,c-itc))}\n\nDue quarterly · Next: Jul 31`;}
+  if(m.includes('cra')||m.includes('remit')){const t=S.payrolls.reduce((a,p)=>a+p.cra,0);return `🏦 CRA remittance: ${fmt(t)}\n\nDue May 15 · Pay via online banking → payee "CRA"`;}
+  if(m.includes('low stock')||m.includes('inventory')){const low=S.products.filter(p=>p.stock<=p.low);return low.length?`⚠️ Low stock (${low.length} items):\n\n${low.map(p=>`• ${p.name}: ${p.stock} left (min: ${p.low})`).join('\n')}`:'✅ All inventory healthy!';}
+  return `Try:\n• Pay Aman $800\n• Expense $240 cooking oil\n• Invoice Singh $3400\n• Show profit\n• HST balance\n• CRA balance\n• Low stock?`;}
+
+// ================================================================
+// COMMAND PALETTE
+// ================================================================
+function openCMD(){document.getElementById('cmdOverlay').classList.add('open');setTimeout(()=>document.getElementById('cmdInput').focus(),50);renderCMDResults('');}
+function closeCMD(){document.getElementById('cmdOverlay').classList.remove('open');}
+document.getElementById('cmdInput').addEventListener('input',e=>renderCMDResults(e.target.value));
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();openCMD();}if(e.key==='Escape')closeCMD();});
+document.getElementById('cmdOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('cmdOverlay'))closeCMD();});
+
+function renderCMDResults(q){
+  const ql=q.toLowerCase();
+  const results=[];
+  if(!q){
+    results.push({group:'Navigation',items:[{icon:'◼',bg:'var(--bg3)',title:'Dashboard',sub:'Overview & KPIs',action:()=>go('dashboard',null)},{icon:'👥',bg:'var(--blue-bg)',title:'CRM',sub:'Customers & leads',action:()=>go('crm',null)},{icon:'📦',bg:'var(--amber-bg)',title:'Inventory',sub:'Stock management',action:()=>go('inventory',null)},{icon:'📄',bg:'var(--green-bg)',title:'Invoices',sub:'Financial Suite',action:()=>go('invoices',null)}]});
+  } else {
+    const custHits=S.customers.filter(c=>(c.fname+' '+c.lname+c.company+c.email).toLowerCase().includes(ql));
+    const prodHits=S.products.filter(p=>(p.name+p.sku).toLowerCase().includes(ql));
+    const invHits=S.invoices.filter(i=>(i.num+i.client).toLowerCase().includes(ql));
+    if(custHits.length) results.push({group:'Customers',items:custHits.slice(0,3).map(c=>({icon:(c.fname[0]||'')+(c.lname[0]||''),bg:'var(--bg3)',title:c.fname+' '+c.lname,sub:c.company+' · '+c.status,badge:fmt(c.value),action:()=>{closeCMD();go('crm',null);setTimeout(()=>openDrawer(c.id),100);}}))});
+    if(prodHits.length) results.push({group:'Products',items:prodHits.slice(0,3).map(p=>({icon:'📦',bg:'var(--amber-bg)',title:p.name,sub:'SKU: '+p.sku+' · Stock: '+p.stock,badge:fmt(p.price),action:()=>{closeCMD();go('inventory',null);}}))});
+    if(invHits.length) results.push({group:'Invoices',items:invHits.slice(0,3).map(i=>({icon:'📄',bg:'var(--green-bg)',title:i.num+' — '+i.client,sub:i.status+' · Due '+i.due,badge:fmt(i.total),action:()=>{closeCMD();go('invoices',null);setTimeout(()=>previewInvoice(i.id),100);}}))});
+    if(!results.length) results.push({group:'No results',items:[{icon:'🔍',bg:'var(--bg3)',title:'No matches for "'+q+'"',sub:'Try searching a customer name, SKU, or invoice number',action:closeCMD}]});
+  }
+  document.getElementById('cmdResults').innerHTML=results.map(g=>`<div class="cmd-group-label">${g.group}</div>${g.items.map(it=>`<div class="cmd-result" onclick="(${it.action.toString()})()"><div class="cmd-result-icon" style="background:${it.bg}">${it.icon}</div><div><div class="cmd-result-title">${it.title}</div><div class="cmd-result-sub">${it.sub}</div></div>${it.badge?`<div class="cmd-result-badge">${it.badge}</div>`:''}</div>`).join('')}`).join('');
+}
+
+// ================================================================
+// SIDEBAR COLLAPSE
+// ================================================================
+function toggleSidebar(){
+  document.getElementById('app').classList.toggle('collapsed');
+  const btn=document.querySelector('.sb-toggle');
+  btn.textContent=document.getElementById('app').classList.contains('collapsed')?'▶':'◀';
+}
+function toggleMobile(){document.getElementById('app').classList.toggle('mobile-open');}
+
+// ================================================================
+// TABS
+// ================================================================
+function switchTab(id,el){
+  const parent=el.closest('.panel')||el.closest('.modal');
+  parent.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  parent.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  const bookTabs=['b-income','b-balance','b-cashflow','b-trial'];
+  const taxTabs=['tax-hst','tax-t4','tax-corp','tax-dates'];
+  if(bookTabs.includes(id))renderBooks();
+  if(taxTabs.includes(id))renderTax();
+}
+
+// ================================================================
+// SORT
+// ================================================================
+function sortTbl(tbl,col){
+  if(tbl==='crm'){S.customers.sort((a,b)=>col==='name'?((a.fname+a.lname)<(b.fname+b.lname)?-1:1):col==='value'?(a.value-b.value):(a.status<b.status?-1:1));renderCRM();}
+  if(tbl==='inv'){S.products.sort((a,b)=>col==='name'?a.name.localeCompare(b.name):col==='price'?(a.price-b.price):(a.stock-b.stock));renderInventory();}
+}
+
+// ================================================================
+// TOAST
+// ================================================================
+function showToast(msg,icon='✓',type='green'){
+  const colors={green:'var(--green)',amber:'var(--amber)',red:'var(--red)',blue:'var(--blue)'};
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<div class="toast-dot" style="background:${colors[type]||colors.green}"></div><span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toastWrap').appendChild(t);
+  setTimeout(()=>t.classList.add('show'),10);
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300);},3500);
+}
+
+// ================================================================
+// SETTINGS
+// ================================================================
+function saveAPIKey(){const k=document.getElementById('s-api').value.trim();if(!k.startsWith('sk-ant-')){showToast('Invalid key format','⚠️','amber');return;}S.apiKey=k;localStorage.setItem(KEY+'key',k);showToast('API key saved — AI active','🤖','green');}
+function exportAllData(){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='payrollplus-export.json';a.click();showToast('Data exported','📤','green');}
+function resetData(){['emp','pr','exp','inv','crm','prd','trg'].forEach(k=>localStorage.removeItem(KEY+k));location.reload();}
+
+// ================================================================
+// INIT
+// ================================================================
+document.getElementById('pr-date').value=new Date().toISOString().split('T')[0];
+if(S.apiKey)document.getElementById('s-api').value=S.apiKey;
+renderDashboard();
+updateRBAC();
+
+// Mobile menu button
+if(window.innerWidth<=768)document.getElementById('mobileMenuBtn').style.display='flex';
+window.addEventListener('resize',()=>{if(window.innerWidth<=768)document.getElementById('mobileMenuBtn').style.display='flex';else document.getElementById('mobileMenuBtn').style.display='none';});
+</script>
+</body>
+</html>
